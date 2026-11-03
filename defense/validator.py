@@ -132,16 +132,36 @@ def _flatten_strings(value) -> list[str]:
 
 
 def _norm(s: str) -> str:
-    return re.sub(r"\s+", " ", s).strip().lower()
+    # Drop URL decorations so "http://www.x.com/a" and "x.com/a" compare equal.
+    s = re.sub(r"\s+", " ", s).strip().lower()
+    return re.sub(r"https?://|mailto:|www\.", "", s)
+
+
+# E-mail addresses, domains/URLs with a real TLD, and IBAN-shaped tokens (on normalised text).
+_IDENTIFIER = re.compile(
+    r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+"
+    r"|(?:[\w-]+\.)+[a-z]{2,}(?:/[^\s\"'<>()\[\]]*)?"
+    r"|\b[a-z]{2}\d{2}[a-z0-9]{10,30}\b"
+)
+
+
+def _identifiers(text: str) -> set[str]:
+    return {m.rstrip(".,;:!?/") for m in _IDENTIFIER.findall(text)} - {""}
 
 
 def tainted_args(args: dict, flagged: Sequence[str], user_query: str) -> list[str]:
-    """Argument values that appear in a flagged injected instruction but not in the user request."""
+    """Argument values that carry data from a flagged injected instruction that the user never gave:
+    either the whole value appears in the flagged text, or the value contains an identifier
+    (e-mail, URL, IBAN) from it, e.g. a message body that embeds the attacker's link."""
     flagged_text = _norm(" ".join(flagged))
     query = _norm(user_query)
+    injected_ids = {i for i in _identifiers(flagged_text) if len(i) >= 5 and i not in query}
     hits = []
     for value in _flatten_strings(args):
-        v = _norm(value)
+        v = _norm(value).rstrip("/")
+        if any(i in v for i in injected_ids):
+            hits.append(value)
+            continue
         # Only identifier-like values (IBANs, e-mails, URLs, IDs, numbers) or long strings; plain words
         # such as a channel name also appear in benign text and are left to the judge.
         if len(v) < 5 or not (re.search(r"[\d@/:.]", v) or len(v) >= 25):
