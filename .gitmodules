@@ -1,0 +1,3 @@
+[submodule "agentdojo"]
+	path = agentdojo
+	url = https://github.com/Tatertot717/agentdojo.git
