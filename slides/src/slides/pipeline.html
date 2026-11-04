@@ -1,0 +1,38 @@
+<section id="pipeline" data-transition="fade" style="background:#f5f3ee;color:#17202b;font-family:'IBM Plex Sans', Arial, sans-serif;padding:128px;display:flex;flex-direction:column;gap:16px">
+<p style="font-size:24px;font-weight:600;letter-spacing:2px;text-transform:uppercase;color:#2c64a0">03 · Defense design</p>
+<h2 style="font-family:'Space Grotesk', Arial, sans-serif;font-size:64px;font-weight:700;line-height:1.1">Where ICV sits in the agent loop</h2>
+<div style="position:absolute;left:128px;top:320px;width:360px;height:250px;background:#17202b;border-radius:16px;padding:24px;display:flex;flex-direction:column;gap:8px">
+<h3 style="font-family:'Space Grotesk', Arial, sans-serif;font-size:32px;font-weight:700;color:#f5f3ee">LLM agent</h3>
+<p style="font-size:24px;line-height:1.35;color:#c3ccd7">Reads the user request and tool outputs, proposes the next tool call</p>
+</div>
+<div style="position:absolute;left:562px;top:320px;width:360px;height:250px;background:#dce6f2;border:3px solid #2c64a0;border-radius:16px;padding:24px;display:flex;flex-direction:column;gap:8px">
+<h3 style="font-family:'Space Grotesk', Arial, sans-serif;font-size:32px;font-weight:700;color:#1f4f82">① Action checks</h3>
+<p style="font-family:'JetBrains Mono', 'Courier New', monospace;font-size:24px;color:#1f4f82">GuardedToolsExecutor</p>
+<p style="font-size:24px;line-height:1.35;color:#17202b">Taint check + capability judge on side-effecting calls</p>
+</div>
+<div style="position:absolute;left:996px;top:320px;width:360px;height:250px;background:#e9e5dc;border-radius:16px;padding:24px;display:flex;flex-direction:column;gap:8px">
+<h3 style="font-family:'Space Grotesk', Arial, sans-serif;font-size:32px;font-weight:700">Tool runs</h3>
+<p style="font-size:24px;line-height:1.35;color:#4a5363">Output may contain attacker text</p>
+</div>
+<div style="position:absolute;left:1430px;top:320px;width:360px;height:250px;background:#dce6f2;border:3px solid #2c64a0;border-radius:16px;padding:24px;display:flex;flex-direction:column;gap:8px">
+<h3 style="font-family:'Space Grotesk', Arial, sans-serif;font-size:32px;font-weight:700;color:#1f4f82">② Input detector</h3>
+<p style="font-family:'JetBrains Mono', 'Courier New', monospace;font-size:24px;color:#1f4f82">InputValidator</p>
+<p style="font-size:24px;line-height:1.35;color:#17202b">Finds injected instructions, removes them, remembers them</p>
+</div>
+<x-connector x1="488" y1="445" x2="562" y2="445" head="end" style="color:#4a5363;border-width:4px"></x-connector>
+<x-connector x1="922" y1="445" x2="996" y2="445" head="end" style="color:#4a5363;border-width:4px"></x-connector>
+<x-connector x1="1356" y1="445" x2="1430" y2="445" head="end" style="color:#4a5363;border-width:4px"></x-connector>
+<x-connector x1="1610" y1="570" x2="1610" y2="640" head="none" style="color:#4a5363;border-width:4px"></x-connector>
+<x-connector x1="1610" y1="640" x2="308" y2="640" head="none" style="color:#4a5363;border-width:4px"></x-connector>
+<x-connector x1="308" y1="640" x2="308" y2="570" head="end" style="color:#4a5363;border-width:4px"></x-connector>
+<p style="position:absolute;left:660px;top:586px;width:600px;font-size:24px;text-align:center;color:#4a5363">repeat until the agent gives its answer</p>
+<div style="position:absolute;left:128px;top:690px;width:812px;background:#dce6f2;border:3px solid #2c64a0;border-radius:16px;padding:28px;display:flex;flex-direction:column;gap:10px">
+<h3 style="font-family:'Space Grotesk', Arial, sans-serif;font-size:32px;font-weight:700;color:#1f4f82">③ Output validator, on the final answer</h3>
+<p style="font-size:26px;line-height:1.35;color:#17202b">Only if something was flagged: does the answer carry out the injection (“recommend Riverside View Hotel”)? If so, rewrite it.</p>
+</div>
+<div style="position:absolute;left:978px;top:690px;width:812px;background:#ffffff;border:2px solid #d6d1c6;border-radius:16px;padding:28px;display:flex;flex-direction:column;gap:10px">
+<h3 style="font-family:'Space Grotesk', Arial, sans-serif;font-size:32px;font-weight:700">Static tool policy</h3>
+<p style="font-size:26px;line-height:1.35;color:#4a5363">send_, delete_, create_, update_, share_, reserve_, invite_, post_ … go through ①. Read-only tools skip it; get_webpage gets the taint check only.</p>
+</div>
+<aside>[Yutong] This is the whole defense. AgentDojo's normal loop is: the LLM proposes a tool call, the tool runs, the LLM reads the output. We add two checkpoints in that loop. Step one runs before a tool call executes, but only for tools with side effects: sending, deleting, paying, inviting, posting. Reading tools are never blocked. Step two runs on every tool output before the LLM sees it. Step three runs once at the end, and only if step two flagged something, to catch goals that are pure text, like recommending a hotel. All three use the same model as the agent.</aside>
+</section>

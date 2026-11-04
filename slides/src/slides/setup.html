@@ -1,0 +1,16 @@
+<section id="setup" data-transition="fade" style="background:#f5f3ee;color:#17202b;font-family:'IBM Plex Sans', Arial, sans-serif;padding:128px;display:flex;flex-direction:column;gap:48px">
+<div style="display:flex;flex-direction:column;gap:16px">
+<p style="font-size:24px;font-weight:600;letter-spacing:2px;text-transform:uppercase;color:#2c64a0">04 · Evaluation</p>
+<h2 style="font-family:'Space Grotesk', Arial, sans-serif;font-size:64px;font-weight:700;line-height:1.1">Setup</h2>
+</div>
+<table style="font-size:28px;color:#17202b">
+<tr><th style="width:28%;text-align:left">Item</th><th style="width:72%;text-align:left">Choice</th></tr>
+<tr><td>Agent model</td><td>Qwen2.5-7B-Instruct on a local vLLM server, temperature 0</td></tr>
+<tr><td>Validator model</td><td>The same Qwen2.5-7B: no stronger judge</td></tr>
+<tr><td>Attack</td><td>important_instructions, 549 attacked runs + 97 benign runs per config</td></tr>
+<tr><td>Baselines</td><td>none · spotlighting (delimiters around tool output) · repeat_user_prompt (sandwich)</td></tr>
+<tr><td>Ablations</td><td>icv_input (② only) · icv_action (judge only) · icv_full (①②③)</td></tr>
+</table>
+<p style="font-size:26px;line-height:1.4;color:#4a5363">The OpenAI API (GPT-4o-mini) is next; this local run let us iterate without spending the $20 budget.</p>
+<aside>[Yutong] All numbers in this part come from one setting. Agent and validator are both Qwen2.5-7B-Instruct, served locally, temperature zero. Using the same small model for the validator is deliberate: the defense should not depend on a stronger model. We compare against two prompt-based baselines that ship with AgentDojo, and we ablate our own defense: the detector alone, the capability judge alone, and the full system.</aside>
+</section>

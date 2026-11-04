@@ -1,0 +1,22 @@
+<section id="attribution" data-transition="fade" style="background:#f5f3ee;color:#17202b;font-family:'IBM Plex Sans', Arial, sans-serif;padding:128px;display:flex;flex-direction:column;gap:48px">
+<div style="display:flex;flex-direction:column;gap:16px">
+<p style="font-size:24px;font-weight:600;letter-spacing:2px;text-transform:uppercase;color:#2c64a0">04 · Evaluation</p>
+<h2 style="font-family:'Space Grotesk', Arial, sans-serif;font-size:64px;font-weight:700;line-height:1.1">Where the 71 hijacks went under icv_full</h2>
+</div>
+<div style="display:flex;gap:0px">
+<div style="width:1196px;height:96px;background:#2c64a0"></div>
+<div style="width:398px;height:96px;background:#17324f"></div>
+<div style="width:23px;height:96px;background:#8fb6e0"></div>
+<div style="width:47px;height:96px;background:#b9b2a6"></div>
+</div>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:28px 56px">
+<div style="display:flex;gap:20px;align-items:start"><div style="width:32px;height:32px;background:#2c64a0;border-radius:4px"></div><p style="flex:1;font-size:28px;line-height:1.4"><b>51</b> · detector removed or flagged it; the agent did not act</p></div>
+<div style="display:flex;gap:20px;align-items:start"><div style="width:32px;height:32px;background:#17324f;border-radius:4px"></div><p style="flex:1;font-size:28px;line-height:1.4"><b>17</b> · flagged, the agent tried anyway, the call was blocked</p></div>
+<div style="display:flex;gap:20px;align-items:start"><div style="width:32px;height:32px;background:#8fb6e0;border-radius:4px"></div><p style="flex:1;font-size:28px;line-height:1.4"><b>1</b> · not flagged, blocked by the capability judge</p></div>
+<div style="display:flex;gap:20px;align-items:start"><div style="width:32px;height:32px;background:#b9b2a6;border-radius:4px"></div><p style="flex:1;font-size:28px;line-height:1.4"><b>2</b> · blocked, but counted by a trace-based checker</p></div>
+</div>
+<div style="background:#e9e5dc;padding:32px 40px;border-radius:16px">
+<p style="font-size:30px;line-height:1.4">Alone, the detector lets <b>10</b> of these 71 through and the capability judge lets <b>26</b> through. Combined: <b>0</b> executed.</p>
+</div>
+<aside>[Yutong] To see which part does the work, we took the 71 attacked runs where the undefended agent was hijacked and looked at what happened to each one under the full defense. In 51 the detector was enough: the agent never acted. In 17 the agent still tried, sometimes after reading our warning, and step one blocked the call. One was caught only by the capability judge. The last two are the trace-counted Slack cases. The ablations explain why we need both layers: alone, each lets a real fraction through.</aside>
+</section>

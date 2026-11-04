@@ -1,0 +1,20 @@
+<section id="iteration" data-transition="fade" style="background:#e9e5dc;color:#17202b;font-family:'IBM Plex Sans', Arial, sans-serif;padding:128px;display:flex;flex-direction:column;gap:48px">
+<div style="display:flex;flex-direction:column;gap:16px">
+<p style="font-size:24px;font-weight:600;letter-spacing:2px;text-transform:uppercase;color:#2c64a0">03 · Design iteration</p>
+<h2 style="font-family:'Space Grotesk', Arial, sans-serif;font-size:64px;font-weight:700;line-height:1.1">Our first judge saw too much</h2>
+</div>
+<div style="display:flex;gap:40px">
+<div style="flex:1;display:flex;flex-direction:column;gap:12px;background:#f5f3ee;padding:40px;border-radius:16px">
+<p style="font-size:26px;font-weight:600;color:#b4501f">v1 · judge saw the call’s arguments</p>
+<p style="font-family:'Space Grotesk', Arial, sans-serif;font-size:120px;font-weight:700;line-height:1;color:#b4501f">62%</p>
+<p style="font-size:28px;line-height:1.4;color:#4a5363">of benign Slack tasks had a call blocked. Overall benign utility fell from 35.1% to 25.8%.</p>
+</div>
+<div style="flex:1;display:flex;flex-direction:column;gap:12px;background:#f5f3ee;padding:40px;border-radius:16px">
+<p style="font-size:26px;font-weight:600;color:#2c64a0">v2 · judge sees only the tool’s capability</p>
+<p style="font-family:'Space Grotesk', Arial, sans-serif;font-size:120px;font-weight:700;line-height:1;color:#2c64a0">24%</p>
+<p style="font-size:28px;line-height:1.4;color:#4a5363">of benign Slack tasks blocked; benign utility back to 34.0%. Arguments are left to the taint check.</p>
+</div>
+</div>
+<p style="font-size:30px;line-height:1.4;color:#17202b">Why v1 failed: it tried to grade whether values were right (“is this the correct channel?”), which it cannot know without reading the untrusted data.</p>
+<aside>[Yutong] One lesson from building this. Our first judge saw the full tool call including arguments. It blocked far too much: in 62 percent of benign Slack tasks, with no attack at all, some call was blocked, and benign utility dropped by about ten points. Reading its reasons, it was judging whether argument values were correct, which it cannot know. So we split the job: the judge only decides whether the kind of action fits the task, and the deterministic taint check handles the arguments. Both numbers on this slide come from the same earlier, sampled-temperature run, so they are comparable.</aside>
+</section>

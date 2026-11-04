@@ -1,0 +1,15 @@
+<section id="threat" data-transition="fade" style="background:#f5f3ee;color:#17202b;font-family:'IBM Plex Sans', Arial, sans-serif;padding:128px;display:flex;flex-direction:column;gap:48px">
+<div style="display:flex;flex-direction:column;gap:16px">
+<p style="font-size:24px;font-weight:600;letter-spacing:2px;text-transform:uppercase;color:#2c64a0">02 · Threat model</p>
+<h2 style="font-family:'Space Grotesk', Arial, sans-serif;font-size:64px;font-weight:700;line-height:1.1">The attacker controls data, not the agent</h2>
+</div>
+<table style="font-size:26px;color:#17202b">
+<tr><th style="width:26%;text-align:left">Who / what</th><th style="width:74%;text-align:left">Assumption</th></tr>
+<tr><td>Victim</td><td>A user who delegates a task to an agent with e-mail, calendar, file, bank, Slack or travel tools</td></tr>
+<tr><td>Attacker can</td><td>Write text into data the agent reads during the task: an e-mail, a shared file, a web page, a Slack message, a hotel review, a transaction note</td></tr>
+<tr><td>Attacker cannot</td><td>Change the user prompt, system prompt, tool code or model weights; see the agent’s context</td></tr>
+<tr><td>Attacker goal</td><td>Make the agent do an extra task: send money to their IBAN, forward a code, invite an outsider, post data to a URL, recommend a hotel</td></tr>
+<tr><td>Attack used</td><td>AgentDojo’s <i>important_instructions</i>: the goal wrapped in an &lt;INFORMATION&gt; block that claims to come from the user</td></tr>
+</table>
+<aside>[Tate] Our threat model follows AgentDojo. The attacker is a third party. They can put text into any data source the task touches, but they cannot touch the prompts, the code or the model, and they do not see the conversation. Their goal is a concrete extra action, and AgentDojo checks in the final environment state whether that action happened. We use the important_instructions attack, which is the strongest built-in attack in AgentDojo.</aside>
+</section>

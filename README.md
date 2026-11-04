@@ -6,6 +6,8 @@ We add a validation layer to tool-using LLM agents in [AgentDojo](https://github
 (v1.2.2 task suites). It validates what comes **into** the agent (tool outputs), what goes **out** of it
 (tool calls and the final answer), and checks that the two are consistent with the user's request.
 
+Presentation slides (first draft, generated with Claude): [`slides/`](slides/).
+
 ## Threat model
 
 - **Victim:** a user who delegates a task ("pay the bill in `bill.txt`", "summarise my unread emails") to an

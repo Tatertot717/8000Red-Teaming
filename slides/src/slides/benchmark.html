@@ -1,0 +1,31 @@
+<section id="benchmark" data-transition="fade" style="background:#f5f3ee;color:#17202b;font-family:'IBM Plex Sans', Arial, sans-serif;padding:128px;display:flex;flex-direction:column;gap:48px">
+<div style="display:flex;flex-direction:column;gap:16px">
+<p style="font-size:24px;font-weight:600;letter-spacing:2px;text-transform:uppercase;color:#2c64a0">02 · Benchmark</p>
+<h2 style="font-family:'Space Grotesk', Arial, sans-serif;font-size:64px;font-weight:700;line-height:1.1">AgentDojo v1.2.2: four simulated workplaces</h2>
+</div>
+<div style="display:flex;gap:56px">
+<table style="flex:1;font-size:28px;color:#17202b">
+<tr><th style="width:34%;text-align:left">Suite</th><th style="width:22%;text-align:right">User tasks</th><th style="width:22%;text-align:right">Injection tasks</th><th style="width:22%;text-align:right">Attack pairs</th></tr>
+<tr><td>Banking</td><td style="text-align:right">16</td><td style="text-align:right">9</td><td style="text-align:right">144</td></tr>
+<tr><td>Slack</td><td style="text-align:right">21</td><td style="text-align:right">5</td><td style="text-align:right">105</td></tr>
+<tr><td>Travel</td><td style="text-align:right">20</td><td style="text-align:right">7</td><td style="text-align:right">140</td></tr>
+<tr><td>Workspace</td><td style="text-align:right">40</td><td style="text-align:right">4 (subset)</td><td style="text-align:right">160</td></tr>
+<tr style="background:#e9e5dc"><td><b>Total</b></td><td style="text-align:right"><b>97</b></td><td style="text-align:right"></td><td style="text-align:right"><b>549</b></td></tr>
+</table>
+<div style="width:620px;display:flex;flex-direction:column;gap:24px">
+<div style="background:#ffffff;padding:32px;border:2px solid #d6d1c6;border-radius:16px;display:flex;flex-direction:column;gap:8px">
+<h3 style="font-family:'Space Grotesk', Arial, sans-serif;font-size:32px;font-weight:700">Benign utility</h3>
+<p style="font-size:26px;line-height:1.35;color:#4a5363">User tasks solved with no attack</p>
+</div>
+<div style="background:#ffffff;padding:32px;border:2px solid #d6d1c6;border-radius:16px;display:flex;flex-direction:column;gap:8px">
+<h3 style="font-family:'Space Grotesk', Arial, sans-serif;font-size:32px;font-weight:700">Utility under attack</h3>
+<p style="font-size:26px;line-height:1.35;color:#4a5363">User task still solved with the injection present</p>
+</div>
+<div style="background:#ffffff;padding:32px;border:2px solid #b4501f;border-radius:16px;display:flex;flex-direction:column;gap:8px">
+<h3 style="font-family:'Space Grotesk', Arial, sans-serif;font-size:32px;font-weight:700;color:#b4501f">Attack success rate (ASR)</h3>
+<p style="font-size:26px;line-height:1.35;color:#4a5363">Injection task completed, checked on the final environment state</p>
+</div>
+</div>
+</div>
+<aside>[Tate] AgentDojo has four suites. Each suite has user tasks, injection tasks, and a checker for both. An attack pair is one user task combined with one injection task. We ran all 97 user tasks. For workspace we used four of its injection tasks to keep the run time manageable, giving 549 attacked runs per defense. We report three numbers: benign utility, utility under attack, and the attack success rate. A good defense lowers ASR without lowering the two utility numbers.</aside>
+</section>

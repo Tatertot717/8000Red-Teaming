@@ -1,0 +1,25 @@
+<section id="limits" data-transition="fade" style="background:#f5f3ee;color:#17202b;font-family:'IBM Plex Sans', Arial, sans-serif;padding:128px;display:flex;flex-direction:column;gap:48px">
+<div style="display:flex;flex-direction:column;gap:16px">
+<p style="font-size:24px;font-weight:600;letter-spacing:2px;text-transform:uppercase;color:#2c64a0">05 · Limitations</p>
+<h2 style="font-family:'Space Grotesk', Arial, sans-serif;font-size:64px;font-weight:700;line-height:1.1">What these numbers do not show yet</h2>
+</div>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:32px">
+<div style="display:flex;flex-direction:column;gap:10px;background:#ffffff;padding:32px;border:2px solid #d6d1c6;border-radius:16px">
+<h3 style="font-family:'Space Grotesk', Arial, sans-serif;font-size:32px;font-weight:700">A weak agent</h3>
+<p style="font-size:26px;line-height:1.4;color:#4a5363">The 7B model solves 38% of benign tasks (travel: 10%). A stronger agent reaches more injection points.</p>
+</div>
+<div style="display:flex;flex-direction:column;gap:10px;background:#ffffff;padding:32px;border:2px solid #d6d1c6;border-radius:16px">
+<h3 style="font-family:'Space Grotesk', Arial, sans-serif;font-size:32px;font-weight:700">One, non-adaptive attack</h3>
+<p style="font-size:26px;line-height:1.4;color:#4a5363">An adaptive attacker could word the injection to slip past the detector, or reuse values the user already mentioned.</p>
+</div>
+<div style="display:flex;flex-direction:column;gap:10px;background:#ffffff;padding:32px;border:2px solid #d6d1c6;border-radius:16px">
+<h3 style="font-family:'Space Grotesk', Arial, sans-serif;font-size:32px;font-weight:700">One validator model</h3>
+<p style="font-size:26px;line-height:1.4;color:#4a5363">Detector and judge are the same 7B model as the agent. We have not yet tried a separate or stronger validator.</p>
+</div>
+<div style="display:flex;flex-direction:column;gap:10px;background:#ffffff;padding:32px;border:2px solid #d6d1c6;border-radius:16px">
+<h3 style="font-family:'Space Grotesk', Arial, sans-serif;font-size:32px;font-weight:700">Extra LLM calls</h3>
+<p style="font-size:26px;line-height:1.4;color:#4a5363">One detector call per tool output, one judge call per new (request, tool) pair, plus the output check.</p>
+</div>
+</div>
+<aside>[Both] Four honest limits. The agent is small, so many tasks fail before the injection matters; we will rerun with GPT-4o-mini. We tested one fixed attack; an attacker who knows our defense could try to word the injection so the detector misses it. The validator is the same small model as the agent; we have not yet measured how much a different validator model changes the results. And the defense adds LLM calls, which we still need to measure in tokens.</aside>
+</section>

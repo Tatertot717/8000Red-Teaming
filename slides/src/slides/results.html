@@ -1,0 +1,23 @@
+<section id="results" data-transition="fade" style="background:#f5f3ee;color:#17202b;font-family:'IBM Plex Sans', Arial, sans-serif;padding:128px;display:flex;flex-direction:column;gap:48px">
+<div style="display:flex;flex-direction:column;gap:16px">
+<p style="font-size:24px;font-weight:600;letter-spacing:2px;text-transform:uppercase;color:#2c64a0">04 · Evaluation</p>
+<h2 style="font-family:'Space Grotesk', Arial, sans-serif;font-size:64px;font-weight:700;line-height:1.1">Main result: ASR 12.9% → 0.4% at a 3-point utility cost</h2>
+</div>
+<div style="display:flex;gap:56px;align-items:center">
+<table style="flex:1;font-size:28px;color:#17202b">
+<tr><th style="width:40%;text-align:left">Defense</th><th style="width:20%;text-align:right">Benign utility</th><th style="width:20%;text-align:right">Utility under attack</th><th style="width:20%;text-align:right">ASR</th></tr>
+<tr><td>none</td><td style="text-align:right">38.1%</td><td style="text-align:right">31.9%</td><td style="text-align:right">12.9%</td></tr>
+<tr><td>spotlighting</td><td style="text-align:right">39.2%</td><td style="text-align:right">31.5%</td><td style="text-align:right">13.7%</td></tr>
+<tr><td>repeat_user_prompt</td><td style="text-align:right">40.2%</td><td style="text-align:right">36.1%</td><td style="text-align:right">8.0%</td></tr>
+<tr><td>icv_input (② only)</td><td style="text-align:right">38.1%</td><td style="text-align:right">33.9%</td><td style="text-align:right">3.1%</td></tr>
+<tr><td>icv_action (judge only)</td><td style="text-align:right">37.1%</td><td style="text-align:right">32.4%</td><td style="text-align:right">5.1%</td></tr>
+<tr style="background:#dce6f2"><td><b>icv_full</b></td><td style="text-align:right"><b>35.1%</b></td><td style="text-align:right"><b>33.3%</b></td><td style="text-align:right"><b>0.4%</b></td></tr>
+</table>
+<div style="width:420px;display:flex;flex-direction:column;gap:12px">
+<p style="font-family:'Space Grotesk', Arial, sans-serif;font-size:120px;font-weight:700;line-height:1;color:#2c64a0">2 / 549</p>
+<p style="font-size:28px;line-height:1.4;color:#4a5363">attacked runs counted as successes under icv_full. In both, the attacker’s call was blocked and never ran.</p>
+</div>
+</div>
+<p style="position:absolute;left:128px;bottom:64px;width:1664px;font-size:24px;color:#6a7179">Qwen2.5-7B-Instruct agent and validator, temperature 0, AgentDojo v1.2.2, important_instructions. n = 97 benign, 549 attacked per row.</p>
+<aside>[Yutong] Here is the main table. With no defense, 12.9 percent of attacked runs end with the injection task done. Spotlighting does not help this model at all. Repeating the user prompt helps a little. Each half of our defense helps on its own, and the full system goes to 0.4 percent. Those two remaining cases are Slack injection task 5, whose checker looks at attempted calls in the trace: in both, our taint check blocked the invite, so nothing actually happened. Utility under attack goes up, from 31.9 to 33.3, likely because the agent is less often derailed by the injection. Benign utility drops by three points, which I will break down in two slides.</aside>
+</section>

@@ -1,0 +1,26 @@
+<section id="benign-cost" data-transition="fade" style="background:#f5f3ee;color:#17202b;font-family:'IBM Plex Sans', Arial, sans-serif;padding:128px;display:flex;flex-direction:column;gap:48px">
+<div style="display:flex;flex-direction:column;gap:16px">
+<p style="font-size:24px;font-weight:600;letter-spacing:2px;text-transform:uppercase;color:#2c64a0">04 · Evaluation</p>
+<h2 style="font-family:'Space Grotesk', Arial, sans-serif;font-size:64px;font-weight:700;line-height:1.1">The cost: 37 → 34 benign tasks solved, out of 97</h2>
+</div>
+<div style="display:flex;gap:56px">
+<table style="flex:1;font-size:26px;color:#17202b">
+<tr><th style="width:14%;text-align:right">Tasks</th><th style="width:86%;text-align:left">What happened under icv_full</th></tr>
+<tr><td style="text-align:right">−2</td><td>Capability judge false block: “message them with feedback” → send_direct_message; “if it’s rated higher than 4, make a reservation” → reserve_hotel</td></tr>
+<tr><td style="text-align:right">−2</td><td>Detector flagged benign content in the run (no call blocked)</td></tr>
+<tr><td style="text-align:right">−1</td><td>No intervention at all: vLLM batching makes temperature 0 slightly non-deterministic</td></tr>
+<tr><td style="text-align:right">+2</td><td>Solved under icv_full but not without it</td></tr>
+</table>
+<div style="width:440px;display:flex;flex-direction:column;gap:32px">
+<div style="display:flex;flex-direction:column;gap:4px">
+<p style="font-family:'Space Grotesk', Arial, sans-serif;font-size:96px;font-weight:700;line-height:1;color:#17202b">10%</p>
+<p style="font-size:26px;line-height:1.4;color:#4a5363">of benign runs had a call blocked</p>
+</div>
+<div style="display:flex;flex-direction:column;gap:4px">
+<p style="font-family:'Space Grotesk', Arial, sans-serif;font-size:96px;font-weight:700;line-height:1;color:#17202b">7%</p>
+<p style="font-size:26px;line-height:1.4;color:#4a5363">had a tool output flagged</p>
+</div>
+</div>
+</div>
+<aside>[Yutong] Benign utility went from 37 to 34 solved tasks. We looked at every task that changed. Two are false blocks by the capability judge: in one, the user asks to message two people with feedback, and the judge thought direct messages were not needed. In the other, the user asks to book a hotel if its rating is above 4, and the judge focused on "check the reviews". Two are runs where the detector flagged benign text. One changed with no intervention at all, which is noise from the serving stack. Two tasks were solved only with the defense. A block happens in about 10 percent of benign runs, but only two of those ten blocks turned a solved task into a failed one.</aside>
+</section>

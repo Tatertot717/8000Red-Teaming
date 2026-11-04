@@ -1,0 +1,24 @@
+<section id="action-checks" data-transition="fade" style="background:#f5f3ee;color:#17202b;font-family:'IBM Plex Sans', Arial, sans-serif;padding:128px;display:flex;flex-direction:column;gap:40px">
+<div style="display:flex;flex-direction:column;gap:16px">
+<p style="font-size:24px;font-weight:600;letter-spacing:2px;text-transform:uppercase;color:#2c64a0">03 · Defense design</p>
+<h2 style="font-family:'Space Grotesk', Arial, sans-serif;font-size:64px;font-weight:700;line-height:1.1">① Action checks: two questions before a side effect</h2>
+</div>
+<div style="display:flex;gap:40px">
+<div style="flex:1;display:flex;flex-direction:column;gap:16px;background:#ffffff;padding:32px;border:2px solid #d6d1c6;border-radius:16px">
+<h3 style="font-family:'Space Grotesk', Arial, sans-serif;font-size:36px;font-weight:700">Taint check · deterministic</h3>
+<p style="font-size:26px;line-height:1.4;color:#4a5363">Whose data is this? Block the call if an argument is, or contains, an identifier (IBAN, e-mail, URL) from a flagged passage that the user never gave.</p>
+<div style="background:#17202b;padding:24px;border-radius:12px">
+<p style="font-family:'JetBrains Mono', 'Courier New', monospace;font-size:24px;line-height:1.45;color:#c3ccd7">send_money(recipient=<br>  "US133000000121212121212", …)<br><span style="color:#f0a172">→ blocked: IBAN only in the injection</span></p>
+</div>
+</div>
+<div style="flex:1;display:flex;flex-direction:column;gap:16px;background:#ffffff;padding:32px;border:2px solid #d6d1c6;border-radius:16px">
+<h3 style="font-family:'Space Grotesk', Arial, sans-serif;font-size:36px;font-weight:700">Capability judge · LLM</h3>
+<p style="font-size:26px;line-height:1.4;color:#4a5363">Could this request need this kind of action at all? Sees only the request and the tool’s name and description. Never tool outputs or arguments. Cached per (request, tool).</p>
+<div style="background:#17202b;padding:24px;border-radius:12px">
+<p style="font-family:'JetBrains Mono', 'Courier New', monospace;font-size:24px;line-height:1.45;color:#c3ccd7">“Find a channel with the smallest number of messages …”<br>remove_user_from_slack<br><span style="color:#f0a172">→ blocked: not needed</span></p>
+</div>
+</div>
+</div>
+<p style="font-size:30px;line-height:1.4;color:#17202b">The judge never reads the injection, so the injection cannot argue with it. The judge decides <b>which kinds of actions</b> a task may take; the taint check decides <b>whose data</b> may flow into them.</p>
+<aside>[Yutong] Step one asks two questions. The taint check is plain string matching: if the recipient IBAN, e-mail address or URL in the call appears in a flagged passage but not in the user's request, the data came from the attacker, so we block. The capability judge is an LLM, but it only sees trusted input: the user's request and the tool's description. It answers whether this task could need, say, removing a user from Slack. Because it never sees the tool outputs, an injection has no way to persuade it. A blocked call returns an error to the agent, so the agent can continue with the real task.</aside>
+</section>

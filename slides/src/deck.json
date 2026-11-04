@@ -1,0 +1,22 @@
+{
+  "v": 4,
+  "createdOnFiles": {"v": 1, "at": "2026-11-03T19:20:00Z"},
+  "lists": "css",
+  "title": "ICV: Checking What Goes In and What Comes Out",
+  "cover": "cover",
+  "order": ["cover", "roadmap", "agents", "injection", "threat", "benchmark", "idea", "pipeline", "detector", "action-checks", "iteration", "setup", "results", "by-defense", "attribution", "benign-cost", "demo-detector", "demo-taint", "limits", "next", "thanks"],
+  "sections": {
+    "intro": {"description": "Title and roadmap.", "start": "cover"},
+    "threat": {"description": "Tool-using agents, indirect prompt injection, threat model and the AgentDojo benchmark.", "start": "agents"},
+    "design": {"description": "The ICV defense: input detector, taint check, capability judge, output validator.", "start": "idea"},
+    "eval": {"description": "Results on AgentDojo with Qwen2.5-7B at temperature 0: ASR, ablations, attribution and benign cost.", "start": "setup"},
+    "demo": {"description": "Two real traces: the detector removing an injection, and the taint check blocking a payment.", "start": "demo-detector"},
+    "wrap": {"description": "Limitations, next steps and questions.", "start": "limits"}
+  },
+  "faces": {
+    "space-grotesk": {"family": "Space Grotesk", "href": "https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&display=swap"},
+    "ibm-plex-sans": {"family": "IBM Plex Sans", "href": "https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,600;1,400&display=swap"},
+    "jetbrains-mono": {"family": "JetBrains Mono", "href": "https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap"}
+  },
+  "designSystems": []
+}

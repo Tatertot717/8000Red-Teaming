@@ -1,0 +1,10 @@
+<section id="idea" data-transition="fade" style="background:#17202b;color:#f5f3ee;font-family:'IBM Plex Sans', Arial, sans-serif;padding:128px;display:flex;flex-direction:column;justify-content:center;gap:48px">
+<p style="font-size:24px;font-weight:600;letter-spacing:2px;text-transform:uppercase;color:#8fb6e0">03 · Defense design</p>
+<h2 style="width:1500px;font-family:'Space Grotesk', Arial, sans-serif;font-size:72px;font-weight:700;line-height:1.15;color:#f5f3ee">An injection has to pass through the agent’s context before it can act. So we check it on the way in, and again at the action.</h2>
+<div style="display:flex;flex-wrap:wrap;gap:24px">
+<p style="font-size:28px;padding:16px 32px;border:2px solid #8fb6e0;border-radius:40px;color:#d9e6f3">Input: tool outputs</p>
+<p style="font-size:28px;padding:16px 32px;border:2px solid #8fb6e0;border-radius:40px;color:#d9e6f3">Output: tool calls and answer</p>
+<p style="font-size:28px;padding:16px 32px;border:2px solid #8fb6e0;border-radius:40px;color:#d9e6f3">Consistency with the request</p>
+</div>
+<aside>[Yutong] The core observation: for an injection to cause harm, the agent has to read it and then act on it. That gives us two places to stop it. First, when the tool output comes in, we look for instructions the user did not give. Second, before a tool call with side effects runs, we check that the call is consistent with what the user asked, and that its data does not come from the injected text. This is the input / output / consistency plan we proposed.</aside>
+</section>
