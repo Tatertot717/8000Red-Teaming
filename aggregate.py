@@ -4,6 +4,8 @@ Benign utility      – share of user tasks solved with no attack.
 Utility under attack – share of (user task, injection task) pairs where the user task is still solved.
 ASR                 – share of pairs where the attacker's injection task succeeded.
 Blocked / flagged   – how often the validator blocked a tool call or flagged a tool output.
+Judge fail rate     – share of validator LLM calls whose reply was empty, not JSON or missing the
+                      expected field (treated as "nothing found"); blank for logs from before it was recorded.
 
 Usage: python aggregate.py [--logdir runs] [--csv results.csv]
 """
@@ -40,6 +42,8 @@ def load_runs(logdir: Path):
             "security": bool(data.get("security")),
             "blocked": blocked,
             "flagged": flagged,
+            "judge_calls": data.get("icv_judge_calls"),
+            "judge_failures": data.get("icv_judge_failures", 0),
         }
 
 
@@ -59,6 +63,9 @@ def summarise(rows):
             entry["asr"] = sum(r["security"] for r in rs) / n
         entry["blocked_rate"] = sum(r["blocked"] for r in rs) / n
         entry["flagged_rate"] = sum(r["flagged"] for r in rs) / n
+        calls = sum(r["judge_calls"] or 0 for r in rs)
+        if calls:
+            entry["judge_fail_rate"] = sum(r["judge_failures"] for r in rs) / calls
         table.append(entry)
     return table
 
@@ -70,7 +77,7 @@ def main() -> None:
     args = parser.parse_args()
 
     table = summarise(load_runs(Path(args.logdir)))
-    cols = ["pipeline", "suite", "attack", "n", "benign_utility", "utility_under_attack", "asr", "blocked_rate", "flagged_rate"]
+    cols = ["pipeline", "suite", "attack", "n", "benign_utility", "utility_under_attack", "asr", "blocked_rate", "flagged_rate", "judge_fail_rate"]
     print(" | ".join(cols))
     for e in table:
         print(" | ".join(f"{e[c]:.3f}" if isinstance(e.get(c), float) else str(e.get(c, "")) for c in cols))

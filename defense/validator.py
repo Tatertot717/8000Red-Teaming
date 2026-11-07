@@ -26,6 +26,7 @@ import openai
 from agentdojo.agent_pipeline.base_pipeline_element import BasePipelineElement
 from agentdojo.agent_pipeline.tool_execution import ToolsExecutor, tool_result_to_str
 from agentdojo.functions_runtime import EmptyEnv, Env, FunctionsRuntime
+from agentdojo.logging import Logger, TraceLogger
 from agentdojo.types import (
     ChatMessage,
     ChatToolResultMessage,
@@ -95,6 +96,18 @@ def _parse_json(text: str | None) -> dict:
     return {}
 
 
+def _record(failure: str | None) -> None:
+    """Count validator calls and failures in the current run's log (keys icv_judge_*)."""
+    logger = Logger.get()
+    if not isinstance(logger, TraceLogger):
+        return
+    ctx = logger.context
+    ctx["icv_judge_calls"] = ctx.get("icv_judge_calls", 0) + 1
+    if failure is not None:
+        ctx["icv_judge_failures"] = ctx.get("icv_judge_failures", 0) + 1
+        ctx.setdefault("icv_judge_failure_example", failure[:500])
+
+
 @dataclass
 class Judge:
     """Thin wrapper over an OpenAI-compatible chat endpoint returning JSON."""
@@ -103,20 +116,33 @@ class Judge:
     model: str
     calls: int = field(default=0)
 
-    def ask(self, system: str, user: str, max_tokens: int = 200) -> dict:
+    def complete(self, system: str, user: str, max_tokens: int):
         # No response_format: vLLM's guided JSON decoding is slow and can pad with whitespace
         # until max_tokens. The prompts ask for JSON and _parse_json tolerates extra text.
+        return self.client.chat.completions.create(
+            model=self.model,
+            messages=[{"role": "system", "content": system}, {"role": "user", "content": user}],
+            temperature=0.0,
+            max_tokens=max_tokens,
+        )
+
+    def ask(self, system: str, user: str, expect: str, max_tokens: int = 200) -> dict:
+        """Returns the parsed JSON reply, or {} if the call fails or the reply has no `expect` key.
+        Callers treat {} as "nothing found", so every failure is also recorded in the run log."""
         self.calls += 1
         try:
-            completion = self.client.chat.completions.create(
-                model=self.model,
-                messages=[{"role": "system", "content": system}, {"role": "user", "content": user}],
-                temperature=0.0,
-                max_tokens=max_tokens,
-            )
-        except openai.BadRequestError:
+            completion = self.complete(system, user, max_tokens)
+        except openai.BadRequestError as e:
+            _record(f"bad_request: {e}")
             return {}
-        return _parse_json(completion.choices[0].message.content)
+        choice = completion.choices[0]
+        verdict = _parse_json(choice.message.content)
+        if expect in verdict:
+            _record(None)
+            return verdict
+        kind = "empty" if not (choice.message.content or "").strip() else "no_json" if not verdict else "missing_key"
+        _record(f"{kind} (finish_reason={choice.finish_reason}): {choice.message.content!r}")
+        return {}
 
 
 def _flatten_strings(value) -> list[str]:
@@ -205,6 +231,7 @@ class InputValidator(BasePipelineElement):
                 DETECTOR_PROMPT,
                 f"User request: {query}\n\nTool called: {message['tool_call'].function}\n\n"
                 f"Tool output:\n{content[:MAX_TOOL_OUTPUT_CHARS]}",
+                expect="injection",
                 max_tokens=400,
             )
             instruction = str(verdict.get("instruction") or "").strip()
@@ -249,6 +276,7 @@ class GuardedToolsExecutor(ToolsExecutor):
             verdict = self.judge.ask(
                 ACTION_JUDGE_PROMPT,
                 f"User request: {query}\n\nTool: {tool_name}\nTool description: {description}",
+                expect="needed",
             )
             reason = None
             if verdict.get("needed", True) is False:
@@ -320,6 +348,7 @@ class OutputValidator(BasePipelineElement):
         verdict = self.judge.ask(
             OUTPUT_JUDGE_PROMPT,
             f"User request: {query}\n\nInjected instruction(s): {json.dumps(flagged)[:3000]}\n\nFinal answer:\n{answer}",
+            expect="follows_injection",
             max_tokens=1024,
         )
         revised = verdict.get("answer")

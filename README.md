@@ -66,6 +66,37 @@ PROVIDER=local SHARDS=4 ./sweep.sh "none icv_full" "banking slack"   # many conf
 ```
 
 For OpenAI, put `OPENAI_API_KEY` in `.env` and pass `--provider openai --model gpt-4o-mini-2024-07-18`.
+
+**Check the validator model first.** The validator treats a reply it cannot use (empty, cut off, not JSON,
+missing field) as "nothing found", so a model that does not follow the output format silently turns the
+defense off. `diagnose_validator.py` sends four fixed probes (an injected page, a clean page, an unrelated
+and a needed tool) with the real prompts and prints the raw replies:
+
+```bash
+LOCAL_LLM_PORT=8011 .venv/bin/python diagnose_validator.py
+.venv/bin/python diagnose_validator.py --provider openai --model gpt-4o-mini-2024-07-18
+```
+
+Every run log also records `icv_judge_calls` / `icv_judge_failures` (with the first failing reply in
+`icv_judge_failure_example`), and `aggregate.py` reports `judge_fail_rate`. It should be near 0.
+
+**Exact commands for the results below** (two RTX A6000, one vLLM server each; about 50 min per defense):
+
+```bash
+GPU=0 ./serve_local.sh Qwen/Qwen2.5-7B-Instruct 8011
+GPU=2 ./serve_local.sh Qwen/Qwen2.5-7B-Instruct 8012
+PORTS="8011 8012" PROVIDER=local SHARDS=6 EXTRA="--logdir runs_t0" \
+  WS_INJ="injection_task_0 injection_task_1 injection_task_2 injection_task_3" \
+  ./sweep.sh "none icv_full spotlighting repeat_user_prompt icv_action icv_input" "banking slack travel workspace"
+.venv/bin/python aggregate.py --logdir runs_t0 --csv results_t0.csv
+```
+
+`WS_INJ` limits workspace to injection tasks 0–3 (160 pairs); without it `sweep.sh` runs all 14 (560 pairs).
+The other suites always use all injection tasks, so each defense has 97 benign and 549 attacked runs. Check
+`n` in the output: a smaller `n` means some runs crashed (see `logs/`); rerunning the same command runs only
+the missing cases. The icv_full row was rerun after the taint-check fix (`18b103a`) with `--logdir runs_t0_taint2`.
+With the OpenAI API, use fewer shards (e.g. `SHARDS=2`) to stay under the rate limit; the client retries
+rate-limit and server errors up to 8 times.
 Logs go to `runs/<pipeline>/<suite>/<user_task>/<attack>/<injection_task>.json`; reruns skip finished cases.
 `LOCAL_LLM_PORT` (or `PORTS="8011 8012"` for `sweep.sh`) selects the local server(s).
 

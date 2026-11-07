@@ -68,11 +68,16 @@ class RobustLLM(OpenAILLM):
             return query, runtime, env, [*messages, error], extra_args
 
 
+# agentdojo's own request function (replaced above) retried 3 times; let the SDK retry rate limits,
+# timeouts and server errors instead, with backoff that honours Retry-After.
+MAX_RETRIES = 8
+
+
 def make_client(provider: str) -> tuple[openai.OpenAI, str | None]:
     if provider == "openai":
-        return openai.OpenAI(), None
+        return openai.OpenAI(max_retries=MAX_RETRIES), None
     port = os.getenv("LOCAL_LLM_PORT", "8000")
-    client = openai.OpenAI(api_key="EMPTY", base_url=f"http://localhost:{port}/v1")
+    client = openai.OpenAI(api_key="EMPTY", base_url=f"http://localhost:{port}/v1", max_retries=MAX_RETRIES)
     return client, client.models.list().data[0].id
 
 
