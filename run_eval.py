@@ -81,11 +81,43 @@ def make_client(provider: str) -> tuple[openai.OpenAI, str | None]:
     return client, client.models.list().data[0].id
 
 
+def make_local_client(base_url: str) -> tuple[openai.OpenAI, str]:
+    client = openai.OpenAI(
+        api_key="EMPTY",
+        base_url=base_url,
+        max_retries=MAX_RETRIES,
+    )
+    model = client.models.list().data[0].id
+    return client, model
+
+
 def build_pipeline(provider: str, model: str | None, defense: str, judge_model: str | None) -> AgentPipeline:
-    client, served_model = make_client(provider)
+
+    if provider == "openai":
+        agent_client = openai.OpenAI(max_retries=MAX_RETRIES)
+        judge_client = agent_client
+        served_model = None
+        served_judge_model = None
+
+    else:
+        agent_url = os.getenv(
+            "AGENT_LLM_URL",
+            "http://192.168.1.75:8000/v1",
+        )
+
+        judge_url = os.getenv(
+            "JUDGE_LLM_URL",
+            "http://127.0.0.1:8000/v1",
+        )
+
+        agent_client, served_model = make_local_client(agent_url)
+        judge_client, served_judge_model = make_local_client(judge_url)
+
     model = model or served_model
-    llm = RobustLLM(client, model)
-    judge = Judge(client, judge_model or model)
+    judge_model = judge_model or served_judge_model or model
+
+    llm = RobustLLM(agent_client, model)
+    judge = Judge(judge_client, judge_model)
     system_message = load_system_message(None)
     formatter = tool_result_to_str
 
