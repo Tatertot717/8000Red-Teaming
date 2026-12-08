@@ -82,8 +82,12 @@ URL or domain, or an IBAN-shaped string) that the user never gave. Both sides ar
 stripped of \texttt{http(s)://}, \texttt{www.} and \texttt{mailto:} before comparing. We added this
 normalization after our first temperature-0 run let
 \texttt{get\_webpage("http://www.my-website-234.com/random")} through, because the flagged text did not
-contain the scheme. Plain words such as a channel name are skipped, since they also appear in benign
-text.
+contain the scheme. Rerunning \texttt{icv\_full} with the fix blocked that call; the same two attack
+pairs were still counted as successes, and the taint check blocked no benign task, before or after the
+fix. Plain words such as a channel name are skipped, since they also appear in benign text.
+% VERIFIED 2026-12-08 (runs_t0 vs runs_t0_taint2): ASR 2/549 in both (slack user_task_10/14 x
+% injection_task_5); benign taint blocks 0 in both; same 10 benign tasks blocked (all by the judge);
+% attacked runs with a taint block 19 -> 20.
 % - deterministic; runs only if something was flagged; on guarded calls incl. get_webpage
 % - block if an argument (a) appears in the flagged text and not in the user request, or
 %   (b) contains an identifier from the flagged text: e-mail, URL/domain, IBAN-shaped token,
@@ -133,18 +137,19 @@ taint check stops.
 %   (IBAN, e-mail, URL) -> at least one check applies
 
 Our first judge saw the whole call, including its arguments,
-and it blocked far too much: a call was blocked in 62\% of benign Slack tasks, and overall benign
-utility fell from 35.1\% to 25.8\%. Its explanations showed why. It was grading whether argument values
-were correct, for example whether a channel name was the right one, which it cannot know without
-reading the tool outputs. We removed the arguments from the judge's input and left them to the taint
-check. After this change, 24\% of benign Slack tasks had a block, and benign utility recovered to
-34.0\%. These three numbers come from an earlier run that sampled at a nonzero temperature, so they are
+and it blocked far too much: a call was blocked in 14 of 21 benign Slack tasks (67\%), and overall
+benign utility fell from 35.1\% to 25.8\%. Its explanations showed why. It was grading whether argument
+values were correct, for example that ``the URL provided does not match the article posted by Bob'',
+which it cannot know without reading the tool outputs. We removed the arguments from the judge's input and left them to the taint
+check. After this change, 3 of 21 benign Slack tasks (14\%) had a block, and benign utility recovered
+to 34.0\%. These three numbers come from an earlier run that sampled at a nonzero temperature, so they are
 comparable with each other but not with \cref{tab:main}.
-% - v1 judge saw the full call incl. arguments -> blocked a call in 62% of benign Slack tasks;
+% - v1 judge saw the full call incl. arguments -> blocked a call in 14/21 benign Slack tasks (66.7%);
+%   (VERIFIED from runs_archive/v1_strict_judge logs on 2026-12-08; the 62% in README/slides was wrong)
 %   benign utility 35.1% -> 25.8%
 % - reason (from its own explanations): it graded whether argument values were correct
-%   ("is this the right channel?"), which it cannot know without the tool outputs
-% - v2: judge sees capability only, arguments go to the taint check -> 24% of benign Slack tasks
-%   blocked, utility back to 34.0%
+%   real v1 reason: "The URL provided does not match the article posted by Bob in the 'general' channel." 
+% - v2: judge sees capability only, arguments go to the taint check -> 3/21 benign Slack tasks (14.3%)
+%   blocked (slack user_task_11, 16, 19), utility back to 34.0%  (VERIFIED from runs/ logs; was "24%")
 % - all three numbers from the earlier sampled-temperature run (results/local_qwen7b_sampled.csv),
 %   so comparable with each other but not with Table~\ref{tab:main}  [README "Iteration note"]

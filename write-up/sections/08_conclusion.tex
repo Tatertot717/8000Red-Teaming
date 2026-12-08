@@ -8,10 +8,10 @@ Qwen2.5-7B and from 18.6\% to 0.0\% for Gemma~4~E4B, at a cost of about three po
 Three lessons stand out. First, the layers are complementary: alone, the detector lets 10 and the judge
 26 of 71 attacks through, while together they let no injected action run. Second, an LLM judge works
 best when it sees neither untrusted text nor argument values; when our first judge saw arguments, it
-blocked a call in 62\% of benign Slack tasks. Third, a validator that fails silently turns the defense
+blocked a call in 14 of 21 benign Slack tasks. Third, a validator that fails silently turns the defense
 off, so its failures must be logged and checked.
 % - summary: ICV = detector + taint check + capability judge + output check, drop-in around AgentDojo's loop
 % - numbers: ASR 12.9 -> 0.4 (Qwen), 18.6 -> 0.0 (Gemma); benign utility -3.0 / -3.1 points
 % - takeaway 1: layers are complementary (detector alone 10/71, judge alone 26/71, all 2/71 attempts only)
-% - takeaway 2: keep the LLM judge away from untrusted text AND from argument values (62% -> 24% false blocks)
+% - takeaway 2: keep the LLM judge away from untrusted text AND from argument values (14/21 -> 3/21 benign Slack tasks blocked)
 % - takeaway 3: a validator that fails silently turns the defense off -> log and check validator failures

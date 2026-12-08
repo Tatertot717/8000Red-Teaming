@@ -25,17 +25,20 @@ attacked runs, all with the \texttt{important\_instructions} attack.
 The main experiments use Qwen2.5-7B-Instruct~\citep{qwen2025qwen25} served with
 vLLM 0.6.3~\citep{kwon2023vllm} on two RTX A6000 GPUs at temperature~0; one defense takes about 50
 minutes for all suites. AgentDojo 0.1.35 drops a temperature of 0 from its requests, and our harness
-patches this. vLLM's batching still makes temperature-0 runs slightly non-deterministic, which we
-observed in one benign task. The second model is Gemma~4~E4B~\citep{gemma4}, quantized to Q4\_K\_M and
+patches this. Even at temperature~0, runs are not exactly reproducible: when we reran
+\texttt{icv\_full} after the taint-check fix, 4 of 97 benign tasks changed outcome although ICV
+intervened in neither run. We suspect batching in vLLM but have not verified the cause. The second model is Gemma~4~E4B~\citep{gemma4}, quantized to Q4\_K\_M and
 served with llama.cpp~\citep{llamacpp} \TODO{hardware, temperature, context length (ask Tate)}. In all
 runs the same model is both the agent and the validator.
 % - Qwen2.5-7B-Instruct \citep{qwen2025qwen25}, vLLM 0.6.3.post1 \citep{kwon2023vllm}, 2x RTX A6000,
-%   temperature 0 (agentdojo 0.1.35 dropped temperature=0.0, issue ethz-spylab/agentdojo#141;
+%   temperature 0 (agentdojo 0.1.35 dropped temperature=0.0; fixed upstream by PR ethz-spylab/agentdojo#141
+%   "fix: always falsy evaluation for temperature", merged 2026-02-03 -- it is a PR, not an issue;
 %   run_eval.py patches it); ~50 min per defense
 % - Gemma 4 E4B instruction-tuned, Q4_K_M quantisation, llama.cpp \citep{llamacpp}  \TODO-ask Tate:
 %   hardware, temperature, context length
 % - same model is agent AND validator (detector/judge/output check)
-% - vLLM batching -> temperature-0 runs are slightly non-deterministic (seen in 1 benign task)
+% - run-to-run variation at t0: runs_t0 vs runs_t0_taint2 icv_full benign, 4 tasks flipped with no flag/block
+%   in either run (slack 10, 13; travel 7; workspace 17). Cause (vLLM batching) is a guess, NOT verified.
 
 \paragraph{Baselines and ablations}
 We compare with three AgentDojo baselines. \emph{No defense} is the plain pipeline.

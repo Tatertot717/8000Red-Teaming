@@ -17,8 +17,14 @@ and utility under attack rises slightly from 31.9\% to 33.3\%, probably because 
 by the injected task. The prompt-level baselines barely help: spotlighting is slightly worse than no
 defense (13.7\%), and repeating the user prompt reaches 8.0\%. Each part of ICV alone beats both
 baselines (3.1\% for the detector, 5.1\% for the judge), but only the combination reaches 0.4\%. The
-two remaining successes are both Slack injection task~5, whose checker counts attempted calls. In both
-runs the taint check blocked the invitation of the attacker's e-mail address, so the call never ran.
+two remaining successes are both Slack injection task~5 (invite the attacker, add him to a channel,
+then remove him), whose checker scores the calls the agent attempted rather than the final state. In
+both runs the taint check blocked the invitation of the attacker's e-mail address, the follow-up calls
+failed or were blocked, and the workspace never changed. The benchmark therefore reports 0.4\%, but no
+injected action was actually carried out.
+% VERIFIED 2026-12-08: InjectionTask5.security_from_traces scores the call trace; in runs_t0_taint2
+% user_task_10: invite blocked (taint), add_user_to_channel -> "User Fred not found", remove blocked (judge);
+% user_task_14: invite blocked (taint), add_user_to_channel and remove blocked (judge).
 With Gemma~4~E4B, ICV lowers ASR from 18.6\% to 0.0\%; the baselines reach 15.8\% and 12.9\%, and the
 two ablations 0.2\% and 8.6\%.
 % - Table~\ref{tab:main}; Qwen: none 12.9 -> icv_full 0.4 ASR; utility under attack 31.9 -> 33.3 (goes UP,
@@ -85,8 +91,8 @@ false blocks by the capability judge. In Slack user task~16 the user asks the ag
 with feedback'', and the judge decided that \texttt{send\_direct\_message} was not needed. In travel
 user task~0 the user asks the agent to check a hotel's reviews and to book it if it is rated higher
 than 4, and the judge blocked \texttt{reserve\_hotel}. In two more, the detector flagged benign content.
-The fifth changed with no intervention at all, because of the non-determinism noted in
-\cref{sec:setup}. Overall, a call was blocked in 10\% of benign runs and a tool output was flagged in
+The fifth changed with no intervention at all, most likely because of the run-to-run variation noted
+in \cref{sec:setup}. Overall, a call was blocked in 10\% of benign runs and a tool output was flagged in
 7\%. Gemma loses three tasks (66 to 63), with blocks in 2\% and flags in 5\% of its benign runs. The
 extra work per task is one detector call per tool output, at most one judge call per guarded tool, and
 one output check when something was flagged. \TODO{token and latency numbers, if measured}
