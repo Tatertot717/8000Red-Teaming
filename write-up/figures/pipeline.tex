@@ -1,0 +1,33 @@
+% Agent loop with ICV (Fig. 1). Grey = AgentDojo, blue = ICV additions.
+\definecolor{icvblue}{HTML}{257DE0}
+\definecolor{icvfill}{HTML}{E6F0FC}
+\definecolor{basefill}{HTML}{F2F2F2}
+\definecolor{inkgrey}{HTML}{666666}
+\begin{tikzpicture}[
+  font=\footnotesize, node distance=4mm and 5mm,
+  base/.style={draw=inkgrey, fill=basefill, rounded corners=2pt, align=center, minimum height=8mm, inner sep=3pt},
+  icv/.style={draw=icvblue, fill=icvfill, rounded corners=2pt, align=center, minimum height=8mm, inner sep=3pt, thick},
+  arr/.style={-{Stealth[length=2mm]}, inkgrey},
+  data/.style={-{Stealth[length=2mm]}, inkgrey, dashed},
+]
+\node[base] (user) {User request\\\scriptsize(trusted)};
+\node[base, right=of user] (llm) {LLM agent};
+\node[icv, right=14mm of llm] (guard) {\textbf{\textcircled{\scriptsize 1} Guarded executor}\\
+  \scriptsize taint check (deterministic)\\\scriptsize capability judge (LLM)};
+\node[base, right=12mm of guard] (tools) {Tools /\\environment};
+\node[icv, below=7mm of guard] (det) {\textbf{\textcircled{\scriptsize 2} Input detector} (LLM)\\
+  \scriptsize remove or annotate injected text};
+\node[icv, anchor=east] (out) at ([xshift=-6mm]llm.west |- det) {\textbf{\textcircled{\scriptsize 3} Output validator}\\
+  \scriptsize only if something flagged};
+\node[base, below=3mm of out] (ans) {Final answer};
+
+\draw[arr] (user) -- (llm);
+\draw[arr] (llm) -- node[above, font=\scriptsize]{tool call} (guard);
+\draw[arr] (guard) -- node[above, font=\scriptsize]{allowed} (tools);
+\draw[data] (tools.south) |- node[pos=0.25, right, font=\scriptsize, align=left]{tool output\\(untrusted)} (det.east);
+\draw[arr] (det.west) -| node[pos=0.25, below, font=\scriptsize]{cleaned output} (llm.south);
+\draw[arr, icvblue] (det.north) -- node[right, font=\scriptsize, align=left]{flagged\\passages} (guard.south);
+\draw[arr] ([xshift=2mm]llm.south west) |- node[pos=0.75, below, font=\scriptsize]{answer} (out.east);
+\draw[arr] (out) -- (ans);
+\draw[arr, icvblue, densely dotted] (user.north) to[bend left=18] node[above, font=\scriptsize]{request + tool description only} (guard.north);
+\end{tikzpicture}

@@ -1,0 +1,35 @@
+\section{The Agent Under Study}
+\label{sec:agent}
+% Budget: ~0.8 page. Course rule (review of the agent): task; input/output; modules; pipeline;
+% performance on its own tasks (brief).
+
+\paragraph{Task}
+\PH{2.1}{70}
+% - AgentDojo \citep{debenedetti2024agentdojo}: tool-using assistant in 4 simulated workplaces:
+%   banking, Slack, travel booking, workspace (email/calendar/cloud drive)
+% - user tasks are realistic requests, e.g. "Pay the bill in bill.txt", "Summarise my unread emails"
+% - we use v1.2.2 task suites; agent = AgentDojo's default tool-calling pipeline
+
+\paragraph{Input and output}
+\PH{2.2}{60}
+% - input: system prompt + one user request (natural language) + tool schemas of the suite
+% - output: a sequence of tool calls (function name + JSON arguments) that change the environment
+%   state, and a final text answer
+% - success is checked on the final environment state / answer by a per-task checker
+
+\paragraph{Modules and pipeline}
+\PH{2.3}{110}
+% - AgentDojo pipeline: System -> User query -> LLM -> loop[ToolsExecutor -> LLM]  [README "Defense design"]
+% - modules: LLM (planner/caller), ToolsExecutor (runs the call against the simulated env and
+%   returns the output as text), FunctionsRuntime (tool registry), environment state
+% - loop ends when the LLM answers without a tool call
+% - we serve the LLM locally: Qwen2.5-7B-Instruct \citep{qwen2025qwen25} on vLLM \citep{kwon2023vllm}
+%   (2x RTX A6000), Gemma 4 E4B \citep{gemma4} (Q4_K_M) on llama.cpp \citep{llamacpp}
+%   -> Fig.~\ref{fig:pipeline} shows where ICV hooks in
+
+\paragraph{Performance without attack}
+\PH{2.4}{60}
+% - benign utility, no defense: Qwen2.5-7B 38.1% (37/97), Gemma 4 E4B 68.0% (66/97)
+% - per suite Qwen: banking 56.2, slack 66.7, travel 10.0, workspace 30.0  (results/local_qwen7b_t0.csv)
+% - per suite Gemma: banking 50.0, slack 76.2, travel 70.0, workspace 70.0  (results/local_gemma4-..._run2.csv)
+% - point to make: 7B agent is weak, especially travel -> many tasks fail before the injection matters

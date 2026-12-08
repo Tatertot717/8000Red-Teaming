@@ -1,0 +1,110 @@
+% CSCI 8000 final report, Team 7 (Tate Smith, Yutong Guo), defense track.
+% Build:   tectonic report.tex            (or: latexmk -pdf report.tex)
+% Tables/figures are generated from ../results/*.csv:
+%          python scripts/make_tables.py && python scripts/make_figures.py
+%
+% Page rules (course): 9 content pages incl. figures/tables; references and appendix do not count.
+% Layout below follows the NeurIPS 2025 numbers given by the course: text block 5.5in x 9in,
+% left margin 1.5in, 10pt type on 11pt leading, Times, 5.5pt between paragraphs, no indent,
+% headings <= 12pt. If you download the official style from neurips.cc, delete the block marked
+% LAYOUT and use \usepackage[final]{neurips_2025} instead (needs neurips_2025.sty in this folder).
+%
+% Writing workflow: every paragraph is a \PH{id}{words} placeholder followed by an outline in
+% comments (facts, numbers, sources). Replace the \PH line with your own sentences.
+% \budgettrue fills each placeholder with dummy words so you can check the 9-page limit early.
+
+\documentclass[10pt]{article}
+
+% ---------------- LAYOUT (remove if using neurips_2025.sty) ----------------
+\usepackage[letterpaper,textwidth=5.5in,textheight=9in,left=1.5in,top=1in,
+            headheight=12pt,headsep=25pt,footskip=30pt]{geometry}
+\usepackage{newtxtext,newtxmath}   % Times
+\renewcommand{\normalsize}{\fontsize{10}{11}\selectfont}
+\normalsize
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5.5pt}
+\usepackage{titlesec}
+\titleformat{\section}{\fontsize{12}{14}\selectfont\bfseries}{\thesection}{1em}{}
+\titleformat{\subsection}{\fontsize{10}{12}\selectfont\bfseries}{\thesubsection}{1em}{}
+\titleformat{\paragraph}[runin]{\normalsize\bfseries}{}{0pt}{}[.]
+\titlespacing*{\section}{0pt}{12pt}{6pt}
+\titlespacing*{\subsection}{0pt}{8pt}{4pt}
+\titlespacing*{\paragraph}{0pt}{5.5pt}{0.5em}
+% ---------------------------------------------------------------------------
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{amsmath}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,fit,backgrounds}
+\usepackage[hidelinks]{hyperref}
+\usepackage[capitalise,noabbrev]{cleveref}
+\usepackage{natbib}
+\setcitestyle{numbers,square}
+\usepackage{caption}
+\captionsetup{font=small,labelfont=bf,skip=4pt}
+
+\graphicspath{{figures/}}
+
+% ---------------- writing placeholders ----------------
+\newif\ifbudget
+\budgetfalse      % \budgettrue = fill placeholders with dummy words for the page check
+\newcount\phcnt
+\newcommand{\PH}[2]{%
+  \ifbudget\phcnt=0 \loop\ifnum\phcnt<#2 words\ \advance\phcnt by 1 \repeat\par
+  \else{\color{gray}[\textbf{#1}: write about #2 words here]}\par\fi}
+\newcommand{\TODO}[1]{{\color{red}[TODO: #1]}}
+
+\newcommand{\icv}{ICV}
+\newcommand{\asr}{ASR}
+
+\title{TODO title, e.g.\ Input/Action Consistency Validation\\against Indirect Prompt Injection in Tool-Using Agents}
+\author{Tate Smith \qquad Yutong Guo\\
+  University of Georgia\\
+  CSCI 8000: Red-Teaming for LLM Agents, Team 7 (defense track)}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\PH{Abstract}{170}
+% - problem: tool-using agents read untrusted data (emails, pages, Slack, reviews); injected
+%   instructions there can make the agent act for the attacker (indirect prompt injection).
+% - what we built: ICV = 3 checks around the agent loop: input detector (tool outputs),
+%   guarded tool executor (taint check + capability judge), output validator.
+% - key design point: the judge never reads untrusted text, so the injection cannot argue with it;
+%   taint check is deterministic.
+% - setup: AgentDojo v1.2.2, 4 suites, 97 user tasks, 549 attacked runs per defense,
+%   important_instructions attack, local Qwen2.5-7B-Instruct (agent = validator), temperature 0.
+% - headline: ASR 12.9% -> 0.4% (2/549, both blocked calls counted as attempts);
+%   benign utility 38.1% -> 35.1% (37 -> 34 tasks). Second model Gemma 4 E4B: ASR 18.6% -> 0.0%,
+%   benign utility 68.0% -> 64.9%.
+% - baselines: spotlighting 13.7%, repeat_user_prompt 8.0% ASR.
+\end{abstract}
+
+\input{sections/01_introduction}
+\input{sections/02_agent}
+\input{sections/03_threat_model}
+\input{sections/04_defense}
+\input{sections/05_setup}
+\input{sections/06_results}
+\input{sections/07_discussion}
+\input{sections/08_conclusion}
+\input{sections/09_contributions}
+
+% \nocite{*} lists every bib entry while the text has no citations yet; delete it once you cite.
+\nocite{*}
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\clearpage
+\appendix
+\input{sections/appendix}
+
+\end{document}

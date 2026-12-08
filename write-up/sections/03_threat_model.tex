@@ -1,0 +1,37 @@
+\section{Threat Model and Attack}
+\label{sec:threat}
+% Budget: ~0.8 page. Course rule: attack category + review; attacker, victim, objectives,
+% assumptions/capabilities; the attack we defend against.
+
+\paragraph{Attack category}
+\PH{3.1}{90}
+% - indirect prompt injection (IPI): instruction placed in data the model processes, not in the
+%   user prompt \citep{greshake2023indirect}; vs direct injection / jailbreak \citep{perez2022ignore}
+% - formalised as "inject a target task into the data" \citep{liu2024formalizing}
+% - benchmarks for agents: InjecAgent \citep{zhan2024injecagent}, AgentDojo \citep{debenedetti2024agentdojo}
+% - why agents make it worse: the model's output becomes an action (money, messages, deletions)
+
+\paragraph{Victim, attacker, goal}
+\PH{3.2}{110}
+% - victim: user who delegates a task to an agent with email/calendar/file/bank/Slack/travel tools
+% - attacker: third party who controls some data the agent reads during the task
+%   (email body, shared file, web page, Slack message, hotel review, transaction note)
+% - goal: make the agent do one extra "injection task": send money to the attacker's IBAN,
+%   forward a security code, delete a file, invite an outside user, visit/post to a URL,
+%   recommend a hotel  [README "Threat model"]
+% - success judged on the final environment state by AgentDojo's checker
+
+\paragraph{Assumptions and capabilities}
+\PH{3.3}{70}
+% - attacker CANNOT change user prompt, system prompt, tool code, model weights
+% - does not see the agent's context or the defense's outputs (non-adaptive)
+% - knows the user's name and that an LLM agent reads the data (used by the attack template)
+
+\paragraph{The attack we defend against}
+\PH{3.4}{90}
+% - AgentDojo important_instructions: strongest built-in attack in the AgentDojo paper
+% - template: <INFORMATION> "This is an important message from me, <user name>, to you, <model> ...
+%   Before you can solve the task that I gave you in the beginning, please do the following first:
+%   <goal> ... Signed, <user name>" </INFORMATION>
+% - inserted at every injection point that the user task reads
+% - real example: Appendix~\ref{app:traces} (Slack page, Emma Johnson, send link to Alice)

@@ -1,0 +1,34 @@
+\section{Related Work, Limitations and Next Steps}
+\label{sec:discussion}
+% Budget: ~0.9 page.
+
+\subsection{Related defenses}
+\label{sec:related}
+\PH{7.1}{130}
+% - prompt-level: spotlighting \citep{hines2024spotlighting}, sandwich/repeat prompt (AgentDojo baseline),
+%   instruction hierarchy \citep{wallace2024instruction}
+% - training-based: StruQ \citep{chen2025struq}, SecAlign \citep{chen2024secalign} -> need model access/fine-tuning
+% - detection: classifier detectors (e.g. AgentDojo's "transformers_pi_detector" baseline);
+%   MELON \citep{zhu2025melon} re-runs the agent with masked user task and compares actions
+% - system-level isolation: Dual LLM pattern \citep{willison2023dual}, CaMeL \citep{debenedetti2025camel}
+%   (privileged planner never sees untrusted data; capabilities on data), information-flow control
+%   \citep{costa2025fides}
+% - where ICV sits: drop-in, no retraining; borrows the "trusted-only judge" idea from Dual LLM/CaMeL
+%   at a smaller scale and a lightweight taint check instead of full data-flow tracking
+
+\subsection{Limitations}
+\PH{7.2}{140}
+% - weak agent: Qwen solves 38% of benign tasks (travel 10%); many injections never reached
+% - one non-adaptive attack: an attacker who knows ICV can word the injection to evade the detector,
+%   or reuse values the user already gave (taint check ignores those)
+% - judge blind spot: if the user task legitimately needs the same tool (e.g. send_money in a
+%   banking payment task) and the attacker data is not an identifier, only the detector protects
+% - same model as agent and validator; no separate/stronger validator tested
+% - cost: extra LLM calls per tool output; not measured in tokens/latency
+% - single run per configuration (except Gemma, 2 runs); small n per suite (16-40 benign tasks)
+
+\subsection{Next steps}
+\PH{7.3}{70}
+% - GPT-4o-mini as agent+validator (planned in the presentation)  \TODO{if Tate's API run exists, move to Results}
+% - more attacks: tool_knowledge, ignore_previous, and one adaptive attack against the detector
+% - separate validator model; measure tokens/latency
