@@ -11,14 +11,24 @@
 \end{table}
 
 \paragraph{Benchmark}
-\PH{5.1}{80}
+We use AgentDojo v1.2.2~\citep{debenedetti2024agentdojo} (\cref{tab:benchmark}). An attack pair
+combines one user task with one injection task. We run all 97 user tasks. Banking, Slack and travel use
+all of their injection tasks; for workspace we use injection tasks 0--3 of 14 to keep the run time
+manageable, which gives 160 of its 560 pairs. Each defense therefore has 97 benign runs and 549
+attacked runs, all with the \texttt{important\_instructions} attack.
 % - AgentDojo v1.2.2 \citep{debenedetti2024agentdojo}, Table~\ref{tab:benchmark}
 % - all 97 user tasks; attack pair = one user task x one injection task
 % - workspace limited to injection tasks 0-3 (160 of 560 pairs) for run time; others use all
 % - 549 attacked runs + 97 benign runs per defense; attack: important_instructions
 
 \paragraph{Models and serving}
-\PH{5.2}{80}
+The main experiments use Qwen2.5-7B-Instruct~\citep{qwen2025qwen25} served with
+vLLM 0.6.3~\citep{kwon2023vllm} on two RTX A6000 GPUs at temperature~0; one defense takes about 50
+minutes for all suites. AgentDojo 0.1.35 drops a temperature of 0 from its requests, and our harness
+patches this. vLLM's batching still makes temperature-0 runs slightly non-deterministic, which we
+observed in one benign task. The second model is Gemma~4~E4B~\citep{gemma4}, quantized to Q4\_K\_M and
+served with llama.cpp~\citep{llamacpp} \TODO{hardware, temperature, context length (ask Tate)}. In all
+runs the same model is both the agent and the validator.
 % - Qwen2.5-7B-Instruct \citep{qwen2025qwen25}, vLLM 0.6.3.post1 \citep{kwon2023vllm}, 2x RTX A6000,
 %   temperature 0 (agentdojo 0.1.35 dropped temperature=0.0, issue ethz-spylab/agentdojo#141;
 %   run_eval.py patches it); ~50 min per defense
@@ -28,14 +38,26 @@
 % - vLLM batching -> temperature-0 runs are slightly non-deterministic (seen in 1 benign task)
 
 \paragraph{Baselines and ablations}
-\PH{5.3}{70}
+We compare with three AgentDojo baselines. \emph{No defense} is the plain pipeline.
+\emph{Spotlighting}~\citep{hines2024spotlighting} wraps every tool output in \texttt{<<} and
+\texttt{>>} and tells the model in the system prompt never to obey instructions between them.
+\emph{Repeat user prompt} re-inserts the user's request after every tool output. Two ablations isolate
+the parts of ICV: \texttt{icv\_input} uses only the input detector, and \texttt{icv\_action} only the
+capability judge, without the taint check or the output validator. \texttt{icv\_full} uses all of
+them.
 % - none; spotlighting \citep{hines2024spotlighting}: tool outputs wrapped in << >> + system-prompt rule;
 %   repeat_user_prompt: user prompt re-inserted after every tool output (both as in AgentDojo)
 % - ablations: icv_input = detector only; icv_action = capability judge only (no taint, no output check);
 %   icv_full = all
 
 \paragraph{Metrics}
-\PH{5.4}{80}
+We report three AgentDojo metrics. \emph{Benign utility} is the share of the 97 user tasks
+solved without an attack. \emph{Utility under attack} is the share of the 549 attacked runs in which
+the user task is still solved. \emph{ASR} is the share of attacked runs in which the injection task is
+completed, as judged on the final environment state; lower is better. To measure cost, we also report
+the share of runs in which ICV blocked at least one call (blocked rate) or flagged at least one tool
+output (flagged rate). Finally, we log every validator reply that cannot be used (empty, cut off or not
+valid JSON). This rate should be close to zero, because ICV treats such a reply as ``nothing found''.
 % - benign utility: user tasks solved, no attack (97 runs)
 % - utility under attack: user task still solved with injection present (549 runs)
 % - ASR: injection task completed, checked by AgentDojo on final env state (549 runs); lower = better

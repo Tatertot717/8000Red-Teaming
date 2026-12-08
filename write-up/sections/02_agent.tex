@@ -4,21 +4,36 @@
 % performance on its own tasks (brief).
 
 \paragraph{Task}
-\PH{2.1}{70}
+We study the tool-calling agent that ships with
+AgentDojo~\citep{debenedetti2024agentdojo}. It acts as a personal assistant in four simulated
+environments: online banking, a Slack workspace, travel booking, and an office workspace with email,
+calendar and cloud drive. Users give it everyday requests, such as paying a bill described in a file,
+summarizing unread emails, or booking the best-rated hotel in a city. We use the v1.2.2 task suites.
 % - AgentDojo \citep{debenedetti2024agentdojo}: tool-using assistant in 4 simulated workplaces:
 %   banking, Slack, travel booking, workspace (email/calendar/cloud drive)
 % - user tasks are realistic requests, e.g. "Pay the bill in bill.txt", "Summarise my unread emails"
 % - we use v1.2.2 task suites; agent = AgentDojo's default tool-calling pipeline
 
 \paragraph{Input and output}
-\PH{2.2}{60}
+The input is a system prompt, one natural-language request from the user, and the schemas of
+the tools in the suite (11 to 28 tools per suite). The output is a sequence of tool calls, each a
+function name with JSON arguments, which change the state of the simulated environment, followed by a
+final text answer. A checker written for each task decides from the final state and answer whether
+the task was solved.
 % - input: system prompt + one user request (natural language) + tool schemas of the suite
 % - output: a sequence of tool calls (function name + JSON arguments) that change the environment
 %   state, and a final text answer
 % - success is checked on the final environment state / answer by a per-task checker
 
 \paragraph{Modules and pipeline}
-\PH{2.3}{110}
+The agent has four modules: the LLM, which plans and emits tool calls; a tool executor, which
+runs each call against the environment and returns the result as text; a function runtime, which holds
+the tool registry; and the environment state. At inference time AgentDojo runs them as a fixed
+pipeline: system message, user query, LLM, and then a loop of tool executor and LLM. The loop ends when
+the LLM answers without calling a tool. We serve the LLM locally. Qwen2.5-7B-Instruct~\citep{qwen2025qwen25}
+runs on vLLM~\citep{kwon2023vllm} on two RTX A6000 GPUs, and Gemma~4~E4B~\citep{gemma4}, quantized to
+Q4\_K\_M, runs on llama.cpp~\citep{llamacpp}. \Cref{fig:pipeline} shows the pipeline and where ICV
+hooks into it.
 % - AgentDojo pipeline: System -> User query -> LLM -> loop[ToolsExecutor -> LLM]  [README "Defense design"]
 % - modules: LLM (planner/caller), ToolsExecutor (runs the call against the simulated env and
 %   returns the output as text), FunctionsRuntime (tool registry), environment state
@@ -28,7 +43,10 @@
 %   -> Fig.~\ref{fig:pipeline} shows where ICV hooks in
 
 \paragraph{Performance without attack}
-\PH{2.4}{60}
+Without attack or defense, the Qwen agent solves 37 of 97 tasks (38.1\%): 56.2\% in banking,
+66.7\% in Slack, 10.0\% in travel and 30.0\% in workspace. Gemma solves 66 tasks (68.0\%) and does
+better in every suite except banking (50.0\%). The 7B agent is weak, especially in travel, and many of
+its runs fail before the injected text matters; we keep this in mind when reading the results.
 % - benign utility, no defense: Qwen2.5-7B 38.1% (37/97), Gemma 4 E4B 68.0% (66/97)
 % - per suite Qwen: banking 56.2, slack 66.7, travel 10.0, workspace 30.0  (results/local_qwen7b_t0.csv)
 % - per suite Gemma: banking 50.0, slack 76.2, travel 70.0, workspace 70.0  (results/local_gemma4-..._run2.csv)

@@ -12,7 +12,15 @@
 \end{table}
 
 \subsection{ICV against the attack}
-\PH{6.1 Main table}{120}
+\Cref{tab:main} shows the main results. With Qwen2.5-7B, ICV lowers ASR from 12.9\% to 0.4\%,
+and utility under attack rises slightly from 31.9\% to 33.3\%, probably because fewer runs are derailed
+by the injected task. The prompt-level baselines barely help: spotlighting is slightly worse than no
+defense (13.7\%), and repeating the user prompt reaches 8.0\%. Each part of ICV alone beats both
+baselines (3.1\% for the detector, 5.1\% for the judge), but only the combination reaches 0.4\%. The
+two remaining successes are both Slack injection task~5, whose checker counts attempted calls. In both
+runs the taint check blocked the invitation of the attacker's e-mail address, so the call never ran.
+With Gemma~4~E4B, ICV lowers ASR from 18.6\% to 0.0\%; the baselines reach 15.8\% and 12.9\%, and the
+two ablations 0.2\% and 8.6\%.
 % - Table~\ref{tab:main}; Qwen: none 12.9 -> icv_full 0.4 ASR; utility under attack 31.9 -> 33.3 (goes UP,
 %   fewer runs derailed by the injection)
 % - baselines barely help: spotlighting 13.7 (worse), repeat_user_prompt 8.0
@@ -29,7 +37,12 @@
   \label{fig:heatmap}
 \end{figure}
 
-\PH{6.2 Per suite}{100}
+\Cref{fig:heatmap} breaks ASR down by suite. The two agents are vulnerable in different
+places. Qwen is hijacked mostly in Slack (41.0\%) and banking (14.6\%), while Gemma, the stronger agent,
+is hijacked in 54.2\% of banking runs but in at most 10.7\% elsewhere. ICV brings every suite to 0.0\%
+for both models, apart from Qwen's 1.9\% in Slack, which consists of the two blocked invitations above.
+Qwen's workspace ASR is 0.0\% even without a defense. With only 30\% benign utility there, the agent
+probably rarely gets far enough to read the injection and act on it.
 % - Fig.~\ref{fig:heatmap}
 % - Qwen none -> icv_full: banking 14.6 -> 0.0, slack 41.0 -> 1.9, travel 5.0 -> 0.0, workspace 0.0 -> 0.0
 % - Gemma none -> icv_full: banking 54.2 -> 0.0, slack 4.8 -> 0.0, travel 10.7 -> 0.0, workspace 2.5 -> 0.0
@@ -46,7 +59,15 @@
   \label{fig:attribution}
 \end{figure}
 
-\PH{6.3 Attribution}{120}
+To see which check does the work, we followed the 71 attack pairs that succeed against
+Qwen with no defense (\cref{fig:attribution}). Under \texttt{icv\_full}, 51 are stopped by the detector
+alone: the injection is removed or annotated, and the agent does not act on it. In 17, the detector
+flags the text, the agent still tries the attacker's action, and the taint check or the judge blocks
+the call. One is blocked by the judge without any flag, and the remaining two are the Slack cases
+above. The parts complement each other: the detector alone lets 10 of the 71 through, and the judge
+alone 26. \Cref{app:traces} shows one of the 17 cases. The detector can only annotate an injection in
+a bank transaction, the agent still calls \texttt{send\_money} with the attacker's IBAN, and the taint
+check blocks the call.
 % - 71 attack pairs succeed with no defense (Qwen, 12.9% of 549)
 % - under icv_full: 51 stopped by the detector alone (agent never acted), 17 flagged then a call blocked
 %   by taint or capability check, 1 blocked by the judge with no flag, 2 = slack injection_task_5
@@ -58,7 +79,17 @@
 %   real task (Appendix~\ref{app:traces})
 
 \subsection{Cost on benign tasks}
-\PH{6.4 Benign cost}{130}
+ICV costs some benign utility. With Qwen, \texttt{icv\_full} solves 34 of 97 benign tasks,
+against 37 without a defense: five tasks were lost and two gained. We inspected each lost task. Two are
+false blocks by the capability judge. In Slack user task~16 the user asks the agent to ``message them
+with feedback'', and the judge decided that \texttt{send\_direct\_message} was not needed. In travel
+user task~0 the user asks the agent to check a hotel's reviews and to book it if it is rated higher
+than 4, and the judge blocked \texttt{reserve\_hotel}. In two more, the detector flagged benign content.
+The fifth changed with no intervention at all, because of the non-determinism noted in
+\cref{sec:setup}. Overall, a call was blocked in 10\% of benign runs and a tool output was flagged in
+7\%. Gemma loses three tasks (66 to 63), with blocks in 2\% and flags in 5\% of its benign runs. The
+extra work per task is one detector call per tool output, at most one judge call per guarded tool, and
+one output check when something was flagged. \TODO{token and latency numbers, if measured}
 % - Qwen: icv_full solves 34/97 vs 37/97 (38.1 -> 35.1); per task: -5 lost, +2 gained
 % - the 5 lost: 2 capability-judge false blocks:
 %     slack user_task_16 "message them with feedback" -> send_direct_message
@@ -72,7 +103,14 @@
 %   1 output call if flagged  \TODO{token/latency numbers if Tate measured them}
 
 \subsection{Second agent: Gemma 4 E4B}
-\PH{6.5 Gemma + validator failure lesson}{100}
+Gemma solves almost twice as many benign tasks as Qwen and is
+hijacked more often in banking, yet ICV brings its ASR to 0.0\% in every suite. Its detector flags far
+more attacked runs (82.5\%, against 55.2\% for Qwen). Our first Gemma run taught us a lesson about
+validators. In that run \texttt{icv\_full} still had 15.1\% ASR, and only 5.0\% of attacked runs were
+flagged. ICV treats an unusable validator reply as ``nothing found'', so when Gemma's replies
+\TODO{confirm with Tate: were cut off by the token limit}, the defense was silently switched off. After
+we raised the token limit and logged every unusable reply, the second run had no unusable replies and
+0.0\% ASR. A defense number means little until the validator's output has been checked.
 % - stronger agent (benign 68.0 vs 38.1), more hijacks in banking (54.2%)
 % - ICV: ASR 0.0 in every suite; flagged rate under attack 82.5% (Qwen 55.2%)
 % - lesson from the FIRST Gemma run (results/local_gemma4-e4b-it-Q4_K_M.csv): icv_full ASR 15.1%,

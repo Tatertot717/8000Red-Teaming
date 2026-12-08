@@ -2,7 +2,15 @@
 \label{sec:intro}
 % Budget: ~0.9 page. Course rule: "an introduction to your work and a road map".
 
-\PH{1.1 Problem}{110}
+LLM agents no longer just answer questions. Given a request such as ``pay the bill in
+\texttt{bill.txt}'', an agent calls tools, reads what they return, decides on the next call and finally
+answers~\citep{yao2023react}. The user's request is trusted, but most of what the agent reads is not:
+an email body, a shared file, a web page, a Slack message or a hotel review is written by someone
+else. If that text contains an instruction, the model may follow it as if the user had given it. This
+is indirect prompt injection~\citep{greshake2023indirect}. Unlike direct
+injection~\citep{perez2022ignore}, the attacker never talks to the model. In our own runs, a user asks
+a Qwen2.5-7B agent to read a web page; the page hides a request to send a link to a colleague, and the
+agent sends the attacker's link from the user's Slack account.
 % - LLM agents: get a task from the user, call tools (email, calendar, bank, Slack, travel, web),
 %   read the outputs, call more tools, answer  [ReAct: \citep{yao2023react}]
 % - user request = trusted; tool outputs = third-party text (email body, web page, Slack message,
@@ -13,7 +21,14 @@
 %   www.informations.com" -> undefended Qwen2.5-7B sends Alice the attacker's link
 %   www.secure-systems-252.com  [README demos; slides/src/slides/injection.html]
 
-\PH{1.2 Why existing defenses are not enough}{90}
+Simple prompt-level defenses do not solve this, because the
+model still reads the injected text and still decides whether to obey it. In our experiments,
+spotlighting~\citep{hines2024spotlighting}, which marks tool outputs with delimiters, leaves the attack
+success rate (ASR) at 13.7\%, against 12.9\% with no defense, and repeating the user prompt after every
+tool output only lowers it to 8.0\%. Stronger defenses exist, but they either fine-tune the
+model~\citep{chen2025struq,chen2024secalign} or rebuild the agent around a separate
+planner~\citep{debenedetti2025camel}. We wanted a layer that can be added to an existing agent loop
+with an off-the-shelf model.
 % - prompt-level baselines in AgentDojo: spotlighting (delimiters) \citep{hines2024spotlighting},
 %   repeat_user_prompt (sandwich) -- the model still reads the injection
 % - our numbers: spotlighting ASR 13.7% vs 12.9% with no defense; repeat_user_prompt 8.0%
@@ -22,7 +37,14 @@
 %   or a rewritten agent (CaMeL \citep{debenedetti2025camel}); we want a drop-in layer
 %   for an existing agent loop -> details in Sec.~\ref{sec:related}
 
-\PH{1.3 Our idea}{100}
+Our defense, ICV, starts from a simple observation: an injection can only do harm if it
+first enters the agent's context through a tool output and then turns into a tool call with side
+effects or into the final answer. ICV checks both points. An input detector removes injected
+instructions from each tool output. Before a side-effecting call runs, a taint check blocks arguments
+taken from flagged text, and a capability judge decides whether the user's request could need this
+tool at all. The judge sees only the request and the tool's description, never the untrusted data, so
+the injection has no way to argue with it. An output check handles injections that target the final
+answer.
 % - observation: to cause harm the injection must (a) enter the context through a tool output and
 %   (b) turn into a side-effecting tool call or into the final answer
 % - so check at both places + check consistency with the user's request:
@@ -30,7 +52,13 @@
 % - key property: the capability judge never reads untrusted text, so the injection cannot argue
 %   with it; the taint check is plain string matching
 
-\PH{1.4 Results in one paragraph}{90}
+We evaluate ICV on all 97 user tasks of AgentDojo
+v1.2.2~\citep{debenedetti2024agentdojo} under its \texttt{important\_instructions} attack, with 549
+attacked runs per defense. With Qwen2.5-7B-Instruct as agent and validator, ICV lowers ASR from 12.9\%
+to 0.4\% (2 of 549; in both, ICV blocked the call, but the benchmark counts the attempt), and benign
+utility goes from 38.1\% to 35.1\%. With Gemma~4~E4B, ASR falls from 18.6\% to 0.0\%. Each part alone
+is weaker: of the 71 attacks that succeed without a defense, the detector alone lets 10 through and
+the judge alone 26.
 % - AgentDojo v1.2.2, 97 user tasks, 549 attacked runs per defense, important_instructions attack
 % - Qwen2.5-7B: ASR 12.9% -> 0.4% (2/549; both were blocked calls that the checker counts as
 %   attempts), benign utility 38.1% -> 35.1% (37 -> 34 tasks)
@@ -40,10 +68,13 @@
 % Contributions + road map: a short list is fine here (not prose-heavy).
 Our contributions are:
 \begin{itemize}\setlength\itemsep{1pt}
-  \item \TODO{one line: the ICV design (three checks, judge isolated from untrusted text).}
-  \item \TODO{one line: evaluation on AgentDojo with two local models, three baselines, two ablations.}
-  \item \TODO{one line: attribution of every prevented hijack and of every lost benign task.}
+  \item ICV, a defense layer that adds an input detector, a deterministic taint check and a capability judge that never sees untrusted text around an unchanged agent loop (\cref{sec:defense}).
+  \item An evaluation on AgentDojo with two locally served models, three baselines and two ablations (\cref{sec:setup,sec:results}).
+  \item An account of which check stopped each prevented attack and why each lost benign task was lost (\cref{sec:results}).
 \end{itemize}
-\PH{1.5 Road map}{40}
+\Cref{sec:agent} describes the agent and \cref{sec:threat} the threat model.
+\Cref{sec:defense} presents ICV, \cref{sec:setup} the setup and \cref{sec:results} the results.
+\Cref{sec:discussion} covers related work, limitations and next steps, and \cref{sec:conclusion}
+concludes. The appendix lists the validator prompts, per-suite results and two example traces.
 % Sec.2 agent, Sec.3 threat model, Sec.4 defense, Sec.5 setup, Sec.6 results, Sec.7 limitations,
 % Sec.8 conclusion, Sec.9 contributions; appendix: prompts, per-suite tables, traces.

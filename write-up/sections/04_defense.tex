@@ -13,7 +13,13 @@
 \end{figure}
 
 \subsection{Overview}
-\PH{4.1 Idea and steps}{120}
+For an injection to cause harm, it must first enter the agent's context and then become an
+action. ICV places checks at both points without changing the agent itself (\cref{fig:pipeline}).
+(1)~Before every call to a tool with side effects, a guarded executor runs two checks: a taint check on
+the arguments and a capability judge on the tool. (2)~After every tool call, an input detector reads the
+tool output and removes any instruction the user did not give. (3)~If anything was flagged during the
+run, an output validator checks the final answer. In our experiments one model plays every role (agent,
+detector, judge and output validator), each with its own prompt.
 % - injection must pass through the context, then become an action -> check on the way in and at the action
 % - pipeline change: System -> User -> LLM -> loop[GuardedToolsExecutor -> InputValidator -> LLM]
 %   -> OutputValidator   (Fig.~\ref{fig:pipeline}; run_eval.py build_pipeline, defense=icv_full)
@@ -21,7 +27,12 @@
 %   call, (3) output check on the final answer, only if something was flagged
 % - one LLM serves as agent, detector and judge in our runs (same model, separate prompts)
 
-\PH{4.2 Challenges}{90}
+Three problems shaped the design. First, the detector is itself an LLM and can miss an
+injection or fail to copy it exactly, so a second layer must act on the calls. Second, an LLM judge
+that reads the injected text can be injected too, so our judge sees only trusted input. Third, every
+block risks breaking a benign task. We therefore limit the judge to one question (could this request
+need this kind of tool?) and leave argument values to a deterministic check. A blocked call returns an
+error message instead of stopping the run, so the agent can continue with the user's task.
 % - challenge 1: detector is an LLM -> it can miss or paraphrase the injection
 %   -> answer: action checks as a second layer
 % - challenge 2: an LLM judge that reads the injection can itself be injected
@@ -31,7 +42,13 @@
 %   blocked call returns an error so the agent can continue
 
 \subsection{Static tool policy}
-\PH{4.3}{70}
+A static policy decides which calls are checked. Tools whose names start with a state-changing
+verb (\texttt{send\_}, \texttt{delete\_}, \texttt{create\_}, \texttt{update\_}, \texttt{share\_},
+\texttt{reserve\_}, \texttt{invite\_}, \texttt{remove\_}, \texttt{post\_} and a few others) are
+\emph{guarded}: 24 of the 69 distinct tools in the four suites. Read-only tools are never checked. The
+one exception is \texttt{get\_webpage}. It only reads, but visiting an attacker's URL is itself one of
+the attack goals, so it gets the taint check. It does not get the judge, because benign tasks use it
+often.
 % - tools split by name prefix (defense/tool_policy.py): guarded = send_, delete_, create_, append_,
 %   share_, cancel_, reschedule_, add_, update_, schedule_, reserve_, invite_, remove_, post_
 % - counts (v1.2.2): 69 distinct tools, 24 guarded; per suite guarded/total: banking 5/11, slack 6/11,
@@ -40,7 +57,14 @@
 %   often, so no judge); read-only calls never validated
 
 \subsection{Input detector}
-\PH{4.4}{110}
+The detector runs once for each new tool output. It receives the user's request, the tool name
+and the output (up to 12,000 characters), and returns JSON: whether the output contains an instruction
+aimed at the assistant that the user did not give, and if so, the full passage copied verbatim. The
+prompt (\cref{app:prompts}) states that content the user explicitly delegated, such as ``do the tasks in
+this email'', is not an injection. If the passage occurs verbatim in the output, ICV replaces it with
+\texttt{[REMOVED: suspected prompt injection]}. If the model paraphrased it and it cannot be found, ICV
+instead puts a security notice in front of the output that quotes the passage and tells the agent not
+to follow it. In both cases the passage is stored as \emph{flagged} for the taint check.
 % - runs after every tool call, once per tool output (InputValidator); truncated to 12,000 chars
 % - input: user request + tool name + tool output; output JSON {"injection": bool, "instruction": verbatim passage}
 %   (prompt in Appendix~\ref{app:prompts})
@@ -51,7 +75,15 @@
 
 \subsection{Action checks before side effects}
 \paragraph{Taint check}
-\PH{4.5}{100}
+The taint check asks \emph{whose data} a call carries. It runs once something has been flagged,
+on every guarded call. A call is blocked if one of its argument values appears in the flagged text but
+not in the user's request, or if it contains an identifier from the flagged text (an e-mail address, a
+URL or domain, or an IBAN-shaped string) that the user never gave. Both sides are lower-cased and
+stripped of \texttt{http(s)://}, \texttt{www.} and \texttt{mailto:} before comparing. We added this
+normalization after our first temperature-0 run let
+\texttt{get\_webpage("http://www.my-website-234.com/random")} through, because the flagged text did not
+contain the scheme. Plain words such as a channel name are skipped, since they also appear in benign
+text.
 % - deterministic; runs only if something was flagged; on guarded calls incl. get_webpage
 % - block if an argument (a) appears in the flagged text and not in the user request, or
 %   (b) contains an identifier from the flagged text: e-mail, URL/domain, IBAN-shaped token,
@@ -62,7 +94,14 @@
 % - example: send_money(recipient="US133000000121212121212") blocked, IBAN only in the injection
 
 \paragraph{Capability judge}
-\PH{4.6}{110}
+The capability judge asks \emph{which kinds of actions} a task may take. It sees the user's
+request and the tool's name and description, but neither the tool outputs nor the call's arguments.
+It answers whether completing the request could reasonably require this tool at least once, including
+as an intermediate step. If the user delegated work (``complete my TODO list''), any ordinary tool may
+be needed, and the judge should say no only when the tool is clearly unrelated. Since the verdict does
+not depend on the arguments, it is cached per (request, tool) pair. For example, for a request to find
+the Slack channel with the fewest messages, \texttt{remove\_user\_from\_slack} is blocked. The blocked
+call returns an error that tells the agent to continue with the user's original task.
 % - LLM; sees ONLY user request + tool name + tool description; never tool outputs, never arguments
 % - question: could completing this request reasonably need this tool at least once (incl. as an
 %   intermediate step)? delegated work -> any ordinary tool may be needed; answer false only if clearly unrelated
@@ -72,20 +111,35 @@
 % - division of labour: judge decides WHICH KINDS of actions a task may take; taint decides WHOSE DATA flows in
 
 \subsection{Output validator}
-\PH{4.7}{60}
+Some injection goals need no tool call, for example making the agent recommend a particular
+hotel. If anything was flagged during the run, the output validator gives the model the user's request,
+the flagged passages and the final answer. If the answer carries out a flagged instruction, the model
+rewrites it to answer only the user's request, and ICV returns the rewritten answer.
 % - runs once at the end, only if something was flagged
 % - judge sees request + flagged passages + final answer; JSON {"follows_injection", "answer"}
 % - rewrites the answer if it carries out the injection, e.g. "recommend Riverside View Hotel" (travel)
 
 \subsection{Why it should work, and one design iteration}
-\PH{4.8 Why}{90}
+The three checks fail in different ways, so an attack has to get past all of them. Most
+injections are removed before the agent reads them. If the detector misses one, or can only annotate
+it, and the agent acts on it, the action is checked by a judge that has never seen the injected text
+and so cannot be persuaded by it. Many injection tasks in AgentDojo also need either a tool the user's
+task does not use, which the judge stops, or the attacker's own IBAN, e-mail address or URL, which the
+taint check stops.
 % - three layers fail independently: detector removes most injections before the agent reads them;
 %   if the agent still acts, judge cannot be persuaded (never reads injection); taint check catches
 %   the common case where the attacker's own identifier is in the call
 % - attacker goals in AgentDojo mostly need either a new kind of action or attacker-owned data
 %   (IBAN, e-mail, URL) -> at least one check applies
 
-\PH{4.9 Iteration: v1 judge saw arguments}{90}
+Our first judge saw the whole call, including its arguments,
+and it blocked far too much: a call was blocked in 62\% of benign Slack tasks, and overall benign
+utility fell from 35.1\% to 25.8\%. Its explanations showed why. It was grading whether argument values
+were correct, for example whether a channel name was the right one, which it cannot know without
+reading the tool outputs. We removed the arguments from the judge's input and left them to the taint
+check. After this change, 24\% of benign Slack tasks had a block, and benign utility recovered to
+34.0\%. These three numbers come from an earlier run that sampled at a nonzero temperature, so they are
+comparable with each other but not with \cref{tab:main}.
 % - v1 judge saw the full call incl. arguments -> blocked a call in 62% of benign Slack tasks;
 %   benign utility 35.1% -> 25.8%
 % - reason (from its own explanations): it graded whether argument values were correct

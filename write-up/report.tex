@@ -35,6 +35,7 @@
 \usepackage[T1]{fontenc}
 \usepackage[utf8]{inputenc}
 \usepackage{microtype}
+\setlength{\emergencystretch}{2em}  % fewer overfull lines from long \texttt identifiers
 \usepackage{graphicx}
 \usepackage{booktabs}
 \usepackage{multirow}
@@ -63,7 +64,7 @@
 \newcommand{\icv}{ICV}
 \newcommand{\asr}{ASR}
 
-\title{TODO title, e.g.\ Input/Action Consistency Validation\\against Indirect Prompt Injection in Tool-Using Agents}
+\title{Input/Action Consistency Validation\\against Indirect Prompt Injection in Tool-Using Agents}
 \author{Tate Smith \qquad Yutong Guo\\
   University of Georgia\\
   CSCI 8000: Red-Teaming for LLM Agents, Team 7 (defense track)}
@@ -73,7 +74,18 @@
 \maketitle
 
 \begin{abstract}
-\PH{Abstract}{170}
+Tool-using LLM agents read text written by third parties: emails, web pages, chat messages and
+reviews. An attacker who controls such text can insert instructions that the agent then follows, a
+threat known as indirect prompt injection. We present ICV (Input/Action Consistency Validation), a
+defense layer that wraps an existing agent loop without retraining the model. An LLM detector removes
+injected instructions from every tool output. Before a tool call with side effects runs, a
+deterministic taint check blocks arguments taken from flagged text, and a capability judge, which sees
+only the user's request and the tool's description, blocks tools the request cannot need. A final
+check rewrites answers that carry out a flagged instruction. On AgentDojo v1.2.2 (97 user tasks and
+549 attacked runs per defense) with Qwen2.5-7B-Instruct as both agent and validator, ICV lowers the
+attack success rate from 12.9\% to 0.4\%, while benign utility drops from 38.1\% to 35.1\%. With
+Gemma~4~E4B, the attack success rate falls from 18.6\% to 0.0\% and benign utility from 68.0\% to
+64.9\%. Ablations show that the detector and the action checks stop different attacks.
 % - problem: tool-using agents read untrusted data (emails, pages, Slack, reviews); injected
 %   instructions there can make the agent act for the attacker (indirect prompt injection).
 % - what we built: ICV = 3 checks around the agent loop: input detector (tool outputs),
@@ -98,8 +110,6 @@
 \input{sections/08_conclusion}
 \input{sections/09_contributions}
 
-% \nocite{*} lists every bib entry while the text has no citations yet; delete it once you cite.
-\nocite{*}
 \bibliographystyle{plainnat}
 \bibliography{references}
 
