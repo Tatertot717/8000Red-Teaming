@@ -1,20 +1,23 @@
 \section{Conclusion}
 \label{sec:conclusion}
 % Budget: ~0.3 page. Course rule: summary + main takeaways.
-ICV adds input detection, guarded action validation, and conditional output validation to an existing
-tool-using agent. In the selected AgentDojo experiments, full ICV reduces benchmark ASR from 12.9\% to
-0.4\% for Qwen2.5-7B-Instruct and from 18.6\% to 0.0\% for Gemma~4~E4B. Benign utility decreases by 3.0
-and 3.1 percentage points, respectively. Neither of the two remaining Qwen benchmark successes completes
-its injection objective in the workspace.
+ICV adds three layers of checks to an existing tool-using agent: input detection, guarded action
+validation, and conditional output validation. In the selected AgentDojo experiments, full ICV reduces
+the benchmark-reported ASR from 12.9\% to 0.4\% for Qwen2.5-7B-Instruct and from 18.6\% to 0.0\% for
+Gemma~4~E4B. The benign task completion rates decrease by 3.0 and 3.1 percentage points, respectively.
+Neither of the two remaining cases classified as successful attacks by the benchmark for Qwen achieves
+the injection objective in the workspace.
 
-The ablations and traces show complementary roles for input detection and action validation. Among 71
-initially successful Qwen attack pairs, the detector-only and judge-only configurations leave 10 and 26
-successful, respectively. In our earlier sampled experiments, restricting the capability judge to tool
-relevance reduced the number of benign Slack tasks with blocked calls from 14 to 3. Trace inspection also
-revealed a missed URL match, which we corrected without adding benign taint blocks. Finally, the initial
-Gemma results illustrate why validator response validity should be monitored rather than inferred from
-aggregate ASR alone. These results support further investigation of layered inference-time defenses;
-robustness against adaptive attacks and the computational cost of validation remain open questions.
+The ablation experiments and execution traces show that input detection and action validation play
+complementary roles. Among the 71 Qwen attack pairs that initially succeeded, the detector-only and
+judge-only configurations still have 10 and 26 successful attacks, respectively. In our earlier
+experiments using a nonzero sampling temperature, restricting the capability judge to tool relevance
+reduced the number of benign Slack tasks with blocked calls from 14 to 3. Examining the execution traces
+also revealed a missed URL match, which we fixed without introducing additional taint blocks on benign
+tasks. Finally, the initial results for Gemma show that the usability of validator responses needs to be
+monitored separately rather than inferred solely from the overall ASR. These results support further
+research on layered inference-time defenses. Robustness against adaptive attacks and the computational
+overhead introduced by validation remain open questions.
 % - summary: ICV = detector + taint check + capability judge + output check, drop-in around AgentDojo's loop
 % - numbers: ASR 12.9 -> 0.4 (Qwen), 18.6 -> 0.0 (Gemma); benign utility -3.0 / -3.1 points
 % - takeaway 1: layers are complementary (detector alone 10/71, judge alone 26/71, all 2/71 attempts only)
