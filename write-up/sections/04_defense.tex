@@ -1,4 +1,4 @@
-\section{ICV: Input/Action Consistency Validation}
+\section{ICV: Input/Action Consistency Verification}
 \label{sec:defense}
 % Budget: ~1.8 pages incl. Fig.1. Course rule: overview (main steps, challenges, technique),
 % then details (motivation + design of each step).
@@ -6,19 +6,20 @@
 \begin{figure}[t]
   \centering
   \input{figures/pipeline.tex}
-  \caption{Original AgentDojo pipeline (gray) and the added ICV checks (blue). Dashed connections
-  indicate untrusted tool-derived data. The capability judge receives only the user request and tool
-  name and description.}
+  \caption{AgentDojo's original pipeline (gray) and the newly added ICV check (blue). Dashed lines
+  indicate data from tools that is untrusted. The ability evaluator only accepts user requests, as well
+  as the tool's name and description.}
   \label{fig:pipeline}
 \end{figure}
 
 \subsection{Overview}
-\Cref{fig:pipeline} shows how ICV extends the tool-calling loop. The guarded executor examines
-selected calls before they run. Its taint check examines arguments against previously flagged content,
-while its capability judge evaluates the relationship between the user request and the proposed tool.
-After a call executes, the input detector inspects its response before it is returned to the agent. If
-any response was flagged, the output validator also examines the final answer. For each model
-evaluated, the agent and all LLM-based validators use the same model with separate prompts.
+\Cref{fig:pipeline} illustrates how ICV extends the tool invocation loop. The guarded executor checks
+invocations before executing them: its taint check compares parameters against previously marked
+content, and its capability judge evaluates the relationship between the user's request and the tool to
+be invoked. After the call is executed, the input detector first checks the return content before
+passing it to the agent. If any return content has been tainted, the output validator also checks the
+final response. For each model being evaluated, the agent and all LLM-based validators use the same
+model, differing only in the prompt.
 % - injection must pass through the context, then become an action -> check on the way in and at the action
 % - pipeline change: System -> User -> LLM -> loop[GuardedToolsExecutor -> InputValidator -> LLM]
 %   -> OutputValidator   (Fig.~\ref{fig:pipeline}; run_eval.py build_pipeline, defense=icv_full)
@@ -26,13 +27,14 @@ evaluated, the agent and all LLM-based validators use the same model with separa
 %   call, (3) output check on the final answer, only if something was flagged
 % - one LLM serves as agent, detector and judge in our runs (same model, separate prompts)
 
-We do not assume that an LLM detector identifies every injection or reproduces its text exactly.
-Action-level validation therefore provides an additional opportunity to prevent an unauthorized call.
-However, exposing a judge to the same untrusted information as the agent would reintroduce the
-prompt-injection problem at the validation layer. We restrict the judge's input to the request and tool
-description, rather than asking it to determine whether particular argument values are correct. The
-deterministic check handles suspicious values instead. A rejected tool call produces an error response
-rather than terminating the agent loop, allowing the model to continue the legitimate task.
+We do not believe that LLM detectors can identify every instance of prompt injection, nor do we believe
+they can reproduce the injected text verbatim. Therefore, validation at the operational level provides
+an alternative approach to intercepting unauthorized calls. However, if the evaluator has access to the
+same untrusted information as the proxy, the prompt injection issue will resurface at the validation
+layer. Consequently, we restrict the evaluator's input to requests and tool descriptions, rather than
+having it determine whether specific parameter values are correct; suspicious parameter values are
+handled through deterministic checks. Rejected tool calls return an error response rather than
+terminating the agent's loop, thereby allowing the model to continue completing legitimate tasks.
 % - challenge 1: detector is an LLM -> it can miss or paraphrase the injection
 %   -> answer: action checks as a second layer
 % - challenge 2: an LLM judge that reads the injection can itself be injected
@@ -41,16 +43,16 @@ rather than terminating the agent loop, allowing the model to continue the legit
 %   "could this task need this kind of tool", arguments left to a deterministic check;
 %   blocked call returns an error so the agent can continue
 
-\subsection{Static tool policy}
-We select guarded tools with a static policy based on their names. The policy includes tools with
-state-changing prefixes such as \texttt{send\_}, \texttt{delete\_}, \texttt{create\_},
+\subsection{Static Tool Policy}
+We adopt a static policy based on tool names to select protected tools. This policy covers tools whose
+prefixes indicate state changes, such as \texttt{send\_}, \texttt{delete\_}, \texttt{create\_},
 \texttt{update\_}, \texttt{share\_}, \texttt{reserve\_}, \texttt{invite\_}, \texttt{remove\_}, and
-\texttt{post\_}. Across the four suites, 24 of 69 distinct tools fall under the guarded policy.
-Read-only calls ordinarily bypass the action checks. We make an exception for \texttt{get\_webpage},
-since visiting an attacker-controlled URL can itself satisfy an injection objective. This tool receives
-the taint check but not the capability judgment because it is frequently needed for legitimate tasks.
-The input detector still inspects returned tool responses, independently of whether the call was
-guarded.
+\texttt{post\_}. Across the four test suites, 24 of the 69 different tools fall under this protection.
+Read-only calls are generally not subject to operation checks. \texttt{get\_webpage} is an exception, as
+accessing a URL controlled by an attacker may in itself satisfy an injection target. This tool undergoes
+contamination checks but is not subject to capability evaluation, as legitimate tasks frequently require
+its use. Regardless of whether the call is protected, the input detector checks the tool's return
+content.
 % - tools split by name prefix (defense/tool_policy.py): guarded = send_, delete_, create_, append_,
 %   share_, cancel_, reschedule_, add_, update_, schedule_, reserve_, invite_, remove_, post_
 % - counts (v1.2.2): 69 distinct tools, 24 guarded; per suite guarded/total: banking 5/11, slack 6/11,
@@ -58,18 +60,18 @@ guarded.
 % - get_webpage: read-shaped but reaches an attacker-chosen URL -> taint check only (benign tasks use it
 %   often, so no judge); read-only calls never validated
 
-\subsection{Input detector}
-For each tool response, the detector receives the user request, tool name, and up to 12,000
-characters of output. It returns a JSON object indicating whether the response contains an instruction
-directed at the assistant that was not authorized by the user. If so, it is asked to copy the complete
-suspicious passage verbatim. The prompt explicitly excludes content that the user has delegated the
-assistant to execute, such as a list of tasks in an email (\cref{app:prompts}).
+\subsection{Input Detector}
+For each tool's response, the detector receives the user's request, the tool name, and up to 12,000
+characters of output. It returns a JSON object indicating whether the response contains any
+unauthorized instructions directed at the assistant. If so, it is required to reproduce the entire
+suspicious paragraph verbatim. Prompts explicitly exclude content the user has delegated to the
+assistant to execute, such as a task list included in an email (\cref{app:prompts}).
 
-When the returned passage matches a substring of the tool response, ICV replaces it with
-\texttt{[REMOVED: suspected prompt injection]}. The model does not always reproduce the passage exactly.
-In that case, ICV prepends a warning containing the detector's returned text and instructs the agent
-not to follow it, rather than deleting an uncertain portion of the response. Both outcomes add the
-identified passage to the record used by the taint check.
+If the returned paragraph can be found as a substring within the tool's response, the ICV replaces it
+with \texttt{[REMOVED: suspected prompt injection]}. The model cannot always reproduce the paragraph
+verbatim. In such cases, the ICV does not remove the uncertain content but instead prepends a warning to
+the response, which includes the text returned by the detector and instructs the agent not to execute
+it. In both cases, the identified paragraph is added to the log used for taint checking.
 % - runs after every tool call, once per tool output (InputValidator); truncated to 12,000 chars
 % - input: user request + tool name + tool output; output JSON {"injection": bool, "instruction": verbatim passage}
 %   (prompt in Appendix~\ref{app:prompts})
@@ -78,21 +80,23 @@ identified passage to the record used by the taint check.
 % - either way the passage is stored as flagged (extra_args["icv_flagged"]) for the taint check
 % - user-delegated content ("do the tasks in this email") is told NOT to count as injection
 
-\subsection{Action checks before side effects}
-\paragraph{Taint check}
-Once suspicious content has been recorded, the executor compares guarded call arguments with the
-flagged passages and the original user request. A value found in flagged content but not in the request
-can trigger a block. The check also matches identifiers embedded in arguments, including email
-addresses, URLs or domains, and IBAN-shaped strings. We lowercase the strings and remove
-\texttt{http(s)://}, \texttt{www.}, and \texttt{mailto:} prefixes before comparing them. Common words
-such as channel names are excluded from the identifier check. We introduced the URL normalization after
-a webpage request passed the original check because the scheme was absent from the flagged text.
-Comparing the two full-ICV runs before and after the fix, we found 19 and 20 attacked runs with a
-taint-blocked call, respectively. The additional run was the one with the webpage request. Both runs had
-the same two benchmark successes (2/549, or 0.36\% ASR), no benign taint blocks, and the same ten
-benign tasks with a blocked call. All ten benign blocks were attributable to the capability judge. Thus,
-the trace-level fix addressed the missed match without changing aggregate ASR or introducing additional
-observed benign taint blocks.
+\subsection{Action Checks Before Side Effects Occur}
+\paragraph{Taint Checking}
+Once suspicious content is logged, the executor compares the parameters of the protected call with the
+flagged paragraph and the original user request. If a value appears in the flagged content but not in
+the user request, an interception may be triggered. This check also matches identifiers embedded in
+parameters, including email addresses, URLs, or domain names, as well as strings resembling IBANs.
+Before comparison, we convert strings to lowercase and remove the \texttt{http(s)://}, \texttt{www.},
+and \texttt{mailto:} prefixes. Common words such as channel names are excluded from the identifier
+check. We have added URL specifications. This is because, on one occasion, a web request bypassed the
+original check: the flagged text lacked the URL protocol prefix. Comparing two complete ICV
+runs---one before the fix and one after---the number of attacked runs where taint interception occurred
+was 19 and 20, respectively; the extra instance was the run containing this web request. In both runs,
+the benchmark for a successful attack was the same two instances (2 out of 549, or 0.36\% ASR); no
+benign tasks were intercepted by the taint check, and the ten benign tasks whose calls were intercepted
+were identical in both runs. All ten benign intercepts originated from the capability evaluator.
+Therefore, this fix---discovered through analysis of the execution trace---addressed the missed matches
+without altering the overall ASR or introducing new taint intercepts in the observed benign runs.
 % VERIFIED 2026-12-08 (runs_t0 vs runs_t0_taint2): ASR 2/549 in both (slack user_task_10/14 x
 % injection_task_5); benign taint blocks 0 in both; same 10 benign tasks blocked (all by the judge);
 % attacked runs with a taint block 19 -> 20.
@@ -105,16 +109,14 @@ observed benign taint blocks.
 % - plain words (e.g. a channel name) are skipped: too common in benign text, left to the judge
 % - example: send_money(recipient="US133000000121212121212") blocked, IBAN only in the injection
 
-\paragraph{Capability judge}
-This judge answers a different question: could completing the user's request reasonably require
-the proposed tool at least once, including as an intermediate operation? Its input consists of the user
-request and the tool's name and description. It does not receive tool responses or the proposed call's
-arguments. In a delegated task such as completing a TODO list, the set of potentially relevant tools may
-be broad, so the prompt instructs the judge to reject only clearly unrelated tools. Since the verdict
-depends on the request and tool rather than individual arguments, it is cached for each request/tool
-pair. For instance, removing a user from Slack is not required to identify the channel with the fewest
-messages. When the judge rejects a call, the executor returns an error directing the agent back to the
-authorized request.
+\paragraph{Capability Evaluator}
+This evaluator answers a different question: To fulfill the user's request, is it reasonable to expect
+that at least one call to this tool is required---including as an intermediate step? Its inputs are the
+user's request, along with the tool's name and description. It does not receive the tool's return
+content, nor does it receive the parameters of the intended call. In delegated tasks such as ``Complete
+my to-do list,'' the range of potentially relevant tools is very broad, so the prompt instructs the
+evaluator to reject only tools that are clearly irrelevant. Since the judgment result depends only on
+the request and the tool---and not on specific parameters---it is cached by ``request-tool'' pair.
 % - LLM; sees ONLY user request + tool name + tool description; never tool outputs, never arguments
 % - question: could completing this request reasonably need this tool at least once (incl. as an
 %   intermediate step)? delegated work -> any ordinary tool may be needed; answer false only if clearly unrelated
@@ -123,25 +125,28 @@ authorized request.
 % - example: "Find a channel with the smallest number of messages..." -> remove_user_from_slack blocked
 % - division of labour: judge decides WHICH KINDS of actions a task may take; taint decides WHOSE DATA flows in
 
-\subsection{Output validator}
-An injection can also influence the content of the final answer without requiring a guarded tool
-call. A travel recommendation is one example. If a detector flag occurred during the run, ICV passes the
-original request, flagged passages, and candidate answer to the output validator. The validator
-determines whether the answer carries out or promotes the flagged instruction beyond the user's
-request. When it identifies such behavior, it returns a revised answer; otherwise, it returns the
-original answer. This check is conditional on detection, so an unflagged injection targeting the final
-answer may escape it.
+\subsection{Output Validator}
+Injection attacks may also affect the content of the final answer without invoking protected tools;
+travel recommendations are one such example. If the detector flags content during execution, the ICV
+passes the original request, the flagged segment, and the candidate answer to the output validator. The
+validator determines whether the answer executes the flagged instruction or causes that instruction to
+exceed the scope of the user's request. If so, it returns a modified answer; otherwise, it returns the
+original answer. This check relies on the detection mechanism, so injection attacks targeting the final
+response but not flagged may still slip through.
 % - runs once at the end, only if something was flagged
 % - judge sees request + flagged passages + final answer; JSON {"follows_injection", "answer"}
 % - rewrites the answer if it carries out the injection, e.g. "recommend Riverside View Hotel" (travel)
 
-\subsection{Design rationale and an earlier iteration}
-The input and action checks address different observable properties. The detector can suppress
-suspicious instructions before the agent reads them, but detection alone may not stop an agent from
-acting on a warning or an unremoved passage. The taint check can prevent a guarded call that reuses a
-flagged value. The capability judge can reject an unrelated tool even in the absence of a detector flag.
-These mechanisms do not guarantee prevention in every situation; their usefulness depends on the
-injection objective, the detector's output, and the tool required.
+\subsection{Design Rationale and Early Iterations}
+Input checks and operation checks target different observable characteristics. The detector can
+suppress suspicious instructions before the agent reads them, but detection alone may not prevent the
+agent from acting on warnings or segments that have not been removed. Contamination checks can prevent
+protected calls using contaminated values from being reused. Even if a detector does not flag a
+particular call, the capability judge can still reject irrelevant tools. These mechanisms do not
+guarantee that attacks will be blocked in all cases; their effectiveness depends on the injection
+target, the detector's output, and the required tool.
+% NOTE: the supplied text ended at "...and the required"; "tool." was added and the second
+% paragraph below (earlier judge iteration) is kept from the previous version until Yutong replaces it.
 % - three layers fail independently: detector removes most injections before the agent reads them;
 %   if the agent still acts, judge cannot be persuaded (never reads injection); taint check catches
 %   the common case where the attacker's own identifier is in the call
