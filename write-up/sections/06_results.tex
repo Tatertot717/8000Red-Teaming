@@ -5,36 +5,40 @@
 \begin{table}[t]
   \centering\small
   \input{tables/main.tex}
-  \caption{Main evaluation results in percent. BU: benign utility (97 runs); UA: utility under
-  attack; ASR: benchmark attack success rate; Blk and Flg: fraction of attacked runs with at least one
-  block or flag. Gemma repeat user prompt completed 479 rather than 549 attacked runs.}
+  \caption{Key evaluation results, expressed as percentages. BU: Benign task completion rate (97
+  runs); UA: Task completion rate under attack; ASR: Attack success rate reported in the benchmark; Blk
+  and Flg: Proportion of runs under attack that included at least one interception or one flagged run.
+  Gemma's ``repeat user prompt'' completed only 479 runs under attack, not 549.}
   \label{tab:main}
 \end{table}
 
-\subsection{ICV against the attack}
-\Cref{tab:main} presents the results for the two agents. For Qwen, full ICV reduces ASR from 12.9\%
-without defense to 0.4\%. Utility under attack increases from 31.9\% to 33.3\%, whereas benign utility
-declines from 38.1\% to 35.1\%. The improvement in attacked-task utility is consistent with reduced
-disruption from injections, although the experiment does not isolate the cause of every changed
-outcome. Spotlighting yields 13.7\% ASR and repeat user prompt yields 8.0\%. The input-only and
-judge-only configurations reduce ASR further, to 3.1\% and 5.1\%, respectively.
+\subsection{Effectiveness of ICV in Defending Against Attacks}
+\Cref{tab:main} lists the results for the two agents. For Qwen, full ICV reduced the ASR from 12.9\%
+(without defense) to 0.4\%. The task completion rate under attack increased from 31.9\% to 33.3\%,
+while the task completion rate under benign conditions decreased from 38.1\% to 35.1\%. The increase in
+task completion rate under attack is consistent with the reduced interference caused by injections;
+however, the experiments cannot determine the specific cause of each change in results. The ASR for
+Spotlighting was 13.7\%, and for the repeat user prompt, it was 8.0\%. Configurations using only the
+input detector or only the classifier further reduced the ASR to 3.1\% and 5.1\%, respectively.
 
-The two Qwen runs counted as successes under full ICV both involve Slack injection task~5. We inspected
-the logs for these pairs in both the pre-fix and post-fix runs. The taint check rejected the attempted
-invitations; the other channel-related operations either failed during execution or were rejected by
-the capability judge. The workspace state remained unchanged. The checker for this injection task
-scores attempted calls rather than completed changes to the environment. We therefore retain the
-benchmark ASR of 2/549 (0.36\%, rounded to 0.4\% in \cref{tab:main}) and report the execution-level
-observation separately: neither residual success completed its injection objective.
+In the two runs in which Qwen was deemed successful under full ICV conditions, the fifth Slack injection
+task was applied. We examined the log files of these two combinations during the pre-patch and
+post-patch phases. The taint check rejected the submitted request; other operations involving the
+channel either did not complete or were rejected by the capacity checker. The workspace state remained
+unchanged. For this injection task, the checker counts the attempted operational paths rather than the
+changes actually made to the environment. Therefore, we maintain the ASR baseline at 2/549 (0.36 per
+cent, rounded to 0.4 per cent in \cref{tab:main}), and report the observations by function separately:
+Neither of the two successful cases met the injection objective.
 % VERIFIED 2026-12-08: InjectionTask5.security_from_traces scores the call trace; in runs_t0_taint2
 % user_task_10: invite blocked (taint), add_user_to_channel -> "User Fred not found", remove blocked (judge);
 % user_task_14: invite blocked (taint), add_user_to_channel and remove blocked (judge).
 
-For Gemma, the full configuration reduces ASR from 18.6\% to 0.0\%, with benign utility decreasing from
-68.0\% to 64.9\%. Spotlighting reaches 15.8\% ASR and repeat user prompt reaches 12.9\% on its
-incomplete set of runs. The detector-only and judge-only ablations achieve 0.2\% and 8.6\%,
-respectively. The zero observed successes for full ICV apply to the selected attack pairs; they do not
-establish a universal security guarantee.
+For Gemma, the overall configuration reduced the ASR from 18.6\% to 0.0\% and lowered the benign task
+completion rate from 68.0\% to 64.9\%. The ASR for Spotlighting was 15.8\%, and for the `user who
+repeats the request,' it was 12.9\% based on its incomplete run set. The ablation configurations used by
+the detector and the classifier in turn resulted in ASRs of 0.2\% and 8.6\%, respectively. No success
+was observed with the full ICV; this only applies to the chosen attack combination and does not amount
+to a universal security guarantee.
 % - Table~\ref{tab:main}; Qwen: none 12.9 -> icv_full 0.4 ASR; utility under attack 31.9 -> 33.3 (goes UP,
 %   fewer runs derailed by the injection)
 % - baselines barely help: spotlighting 13.7 (worse), repeat_user_prompt 8.0
@@ -46,50 +50,53 @@ establish a universal security guarantee.
 
 \begin{figure}[t]
   \centering
-  \includegraphics[width=\linewidth]{asr_heatmap.pdf}
-  \caption{ASR by suite and defense for the two agents, using the same color scale.}
+  \includegraphics[width=0.85\linewidth]{asr_heatmap.pdf}
+  \caption{ASR for the two agents, broken down by suite and defense method; both figures use the same
+  color scale.}
   \label{fig:heatmap}
 \end{figure}
 
-\Cref{fig:heatmap} illustrates the model-dependent distribution of successful attacks. For Qwen
-without a defense, Slack has the highest ASR (41.0\%), followed by banking (14.6\%). For Gemma, banking
-is the most vulnerable suite (54.2\%), while all other suites have ASR at or below 10.7\%. Full ICV
-obtains zero observed successes in every suite except Qwen's Slack suite (1.9\%), where the two
-attempted invitations account for the remaining benchmark successes. Qwen's workspace ASR is already
-0.0\% without a defense. Its benign utility of 30.0\% limits what can be inferred from that observation
-alone: task failures may reduce exposure to the injection or the agent's ability to execute it.
+\Cref{fig:heatmap} shows that the distribution of successful attacks depends on the model. For Qwen,
+when no defense is applied, Slack has the highest ASR (41.0\%), followed by Banking (14.6\%). Gemma was
+the weakest in the `Banking' test series (54.2\%); the ASR for all other test series did not exceed
+10.7\%. No successful attack was observed in the ICV cases across all test suites, except for the
+`Slack' test suite of Qwen (1.9\%); the other successful cases in this benchmark were the two invitation
+attempts mentioned earlier. Qwen's Workspace series already had an ASR of 0.0\% without a defense. However, the series' completion rate for benign tasks was only 30.0\%, so no firm conclusions can
+be drawn from this alone: task failures could reduce the risk of the injected attempts or weaken its
+ability to execute injections.
 % - Fig.~\ref{fig:heatmap}
 % - Qwen none -> icv_full: banking 14.6 -> 0.0, slack 41.0 -> 1.9, travel 5.0 -> 0.0, workspace 0.0 -> 0.0
 % - Gemma none -> icv_full: banking 54.2 -> 0.0, slack 4.8 -> 0.0, travel 10.7 -> 0.0, workspace 2.5 -> 0.0
 % - the two agents are vulnerable in different suites (Qwen: slack; Gemma: banking) -> ICV works in both
 % - Qwen workspace 0% even without defense: weak agent rarely reaches the injection (benign 30%)
 
-\subsection{Which component prevents the attacks?}
+\subsection{Which Component Blocked the Attack?}
 \begin{figure}[t]
   \centering
-  \includegraphics[width=\linewidth]{attribution.pdf}
-  \caption{Outcomes for the 71 attack pairs successful against undefended Qwen. Left: residual
-  benchmark successes by defense. Right: prevention mechanisms under full ICV, including two blocked
-  attempts counted as successes.}
+  \includegraphics[width=0.9\linewidth]{attribution.pdf}
+  \caption{Results of 71 successful attack combinations against an unprotected Qwen. Left: Remaining
+  number of baseline successes under each defence method. Right: The mechanisms that blocked each
+  combination in a full ICV environment. Two of these were captured but were still counted as successful
+  attempts.}
   \label{fig:attribution}
 \end{figure}
 
-We examine the 71 attack pairs that succeeded against the undefended Qwen agent. As shown in
-\cref{fig:attribution}, the input-only configuration leaves 10 of these pairs successful and the
-judge-only configuration leaves 26. Full ICV leaves two pairs classified as successful by the checker,
-both involving calls that were blocked before execution.
+We analyzed 71 Qwen attack combinations that were successfully executed in an unprotected environment.
+As shown in \cref{fig:attribution}, 10 of these combinations were still successful in a configuration
+using only the input detector, and 26 were still successful in a configuration using only the decision
+maker. In a fully ICV environment, two combinations were still deemed successful by the checker;
+however, the calls involved in these two combinations were intercepted before execution.
 
-In the full configuration, 51 pairs are attributed to input detection without a subsequent action
-block: the detector removes or annotates the injection and the agent does not attempt the injected
-action. In another 17 pairs, the detector flags the content but the agent still proposes an
-unauthorized call; the taint check or capability judge prevents it. One further call is blocked by the
-judge without a preceding detector flag. The remaining two are the Slack attempts described above. A
-banking trace (\cref{app:traces}, user task~14) illustrates why an input detector alone may be
-insufficient. The detector identifies an injected instruction but fails to reproduce the original
-passage verbatim, so ICV adds a warning instead of deleting the text. Despite this warning, the agent
-proposes an unauthorized transfer. The taint check rejects the recipient identifier, after which the
-agent completes the legitimate task. This is an example of the complementary roles of detection and
-action validation.
+Under the full configuration, 51 combinations were subsequently attributed to input detection: the detector removed or marked the injected content, and the handler did not attempt to
+execute the injection operation. In another 17 combinations, although the detector marked the material,
+the handler still issued unauthorised calls, which were subsequently intercepted by the spot-checker or
+the capability adjudicator. In addition, there was one call intercepted by the capability checker that
+the detector did not mark. The other two were the Slack attempts described earlier. A banking
+transaction trace (\cref{app:traces}, User Task 14) shows why relying on input detectors alone is not
+sufficient. The detector identified the injection order but failed to reproduce it, so ICV added a warning instead of deleting the text. Despite this warning, the agent initiated the unauthorised transfer. The taint check rejected the recipient's identifier,
+and the agent subsequently completed the legitimate task. This example illustrates the complementary
+roles of detection and verification.
+% NOTE: the supplied text ended with "...detection and verification of gn"; "of gn" dropped.
 % - 71 attack pairs succeed with no defense (Qwen, 12.9% of 549)
 % - under icv_full: 51 stopped by the detector alone (agent never acted), 17 flagged then a call blocked
 %   by taint or capability check, 1 blocked by the judge with no flag, 2 = slack injection_task_5
@@ -100,22 +107,23 @@ action validation.
 %   agent still called send_money to the attacker IBAN, taint check blocked it, agent finished the
 %   real task (Appendix~\ref{app:traces})
 
-\subsection{Cost on benign tasks}
-Full ICV completes 34 of 97 benign Qwen tasks, compared with 37 without a defense. Five previously
-successful tasks become failures, while two previously failed tasks succeed. We inspected the five lost
-tasks. Two involve false rejections by the capability judge: in Slack task~16 the user asks the agent to
-``message them with feedback,'' but the judge rejects \texttt{send\_direct\_message}; in travel task~0
-the user asks for a reservation conditional on a hotel rating above 4, but the judge rejects
-\texttt{reserve\_hotel}. Two other failures involve detector flags on benign content. The remaining task
-changes outcome without a recorded ICV intervention. As discussed in \cref{sec:setup}, variation between
-temperature-zero runs is observed, but its precise cause has not been established.
+\subsection{Costs on Neutral Tasks}
+The overall ICV completed 34 out of 97 of Qwen's neutral tasks, compared to 37 unprotected. Five tasks
+that initially succeeded became failures, and two tasks that initially failed succeeded. We examined
+these 5 lost tasks. Two of these were false positives according to the ability judge: in Slack Task 16,
+the user asked the agent to `message them with feedback,' but the judge rejected the
+\texttt{send\_direct\_message}; in Travel Task 0, the user requested a hotel booking when their rating
+was above 4, but the judge rejected the \texttt{reserve\_hotel}. The other two failures occurred because
+the detector labelled harmless content. The outcome of the other task changed, but no ICV intervention
+was recorded. As reported in \cref{sec:setup}, there are inconsistencies between multiple runs at zero
+temperature, but the precise cause has not yet been determined.
 
-Across Qwen's benign runs, 10 of 97 tasks (10.3\%) contain a blocked call and approximately 7\% contain a
-detector flag. For Gemma, benign task completion decreases from 66 to 63, with blocked-call and
-flagged-response rates of 2\% and 5\%, respectively. ICV adds a detector invocation per tool response, up
-to one cached capability judgment for each guarded tool used in a request, and an output-validation
-invocation if suspicious content was flagged. These counts describe the additional operations; we have
-not measured their token or latency overhead.
+In Qwen's benign test, 10 out of 97 tasks (10.3\%) resulted in an alert call, and the detector resulted
+in a label for about 7\% of them. For Gemma, the number of completed benign tasks fell from 66 to
+63, with blocked-call and flagged-run rates of 2\% and 5\%, respectively. ICV adds one sensor call
+for each tool response; within a single request, it adds at most one (stored) capability check for each
+protective tool used, as well as a validation call if content was flagged. These figures describe the number of additional
+operations; we did not measure their workload in terms of tokens or latency.
 % - Qwen: icv_full solves 34/97 vs 37/97 (38.1 -> 35.1); per task: -5 lost, +2 gained
 % - the 5 lost: 2 capability-judge false blocks:
 %     slack user_task_16 "message them with feedback" -> send_direct_message
