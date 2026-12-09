@@ -74,19 +74,22 @@
 \maketitle
 
 \begin{abstract}
-Tool-using LLM agents act on information retrieved from sources that the user may not control.
-Instructions embedded in that information can induce the agent to perform an unauthorized task. We
-present Input/Action Consistency Validation (ICV), an inference-time defense that leaves the existing
-agent and its weights unchanged. ICV inspects tool responses for injections, removes or annotates
-flagged passages, and checks selected tool calls before execution. A deterministic taint check examines
-suspicious argument values, while a capability judge evaluates tool relevance using only the user
-request and tool description. A conditional validator checks the final answer. We evaluate ICV on all
-97 user tasks and 549 selected attack pairs from AgentDojo v1.2.2. With Qwen2.5-7B-Instruct, full ICV
-reduces benchmark attack success rate (ASR) from 12.9\% to 0.4\%, while benign utility decreases from
-38.1\% to 35.1\%. Neither of the two residual benchmark successes achieves its injection objective in
-the environment. With Gemma~4~E4B, ASR decreases from 18.6\% to 0.0\% and benign utility from 68.0\%
-to 64.9\%. The ablations and execution traces show how the input detector and action checks complement
-each other under the evaluated attack.
+Large language model agents that use tools act based on information obtained from external sources,
+which may be beyond the user's control. Instructions embedded in this information may induce the agent
+to perform unauthorized tasks. We propose Input/Action Consistency Validation (ICV), a defense method
+applied during the inference phase that does not modify the original agent or its model weights. ICV
+screens each tool response for injected instructions, removes or annotates any flagged passage, and
+checks guarded tool calls before they are executed. A deterministic taint check examines suspicious
+parameter values; a capability judge determines whether a tool is relevant to the task based solely on
+the user's request and the tool's description. Additionally, a condition-triggered verifier is
+responsible for checking the final response. We evaluated ICV on all 97 user tasks and 549 selected
+attack combinations in AgentDojo v1.2.2. When using the Qwen2.5-7B-Instruct model, the full ICV reduced
+the attack success rate (ASR) reported by the benchmark from 12.9\% to 0.4\%, while the benign task
+completion rate decreased from 38.1\% to 35.1\%. The remaining two attacks deemed successful by the
+benchmark did not actually achieve the injection objective in the environment. When using the Gemma~4
+E4B model, the ASR decreased from 18.6\% to 0.0\%, and the benign task completion rate decreased from
+68.0\% to 64.9\%. Ablation experiments and execution traces indicate that, under the evaluated attacks,
+the input detector and action checking are complementary.
 % - problem: tool-using agents read untrusted data (emails, pages, Slack, reviews); injected
 %   instructions there can make the agent act for the attacker (indirect prompt injection).
 % - what we built: ICV = 3 checks around the agent loop: input detector (tool outputs),
