@@ -11,20 +11,21 @@
 \begin{table}[h]
   \centering\small
   \input{tables/per_suite_qwen.tex}
-  \caption{Qwen2.5-7B-Instruct per suite (\%). BU = benign utility, UA = utility under attack.}
+  \caption{Qwen2.5-7B-Instruct results by suite (\%). BU: benign utility; UA: utility under attack;
+  ASR: attack success rate.}
   \label{tab:suite-qwen}
 \end{table}
 \begin{table}[h]
   \centering\small
   \input{tables/per_suite_gemma.tex}
-  \caption{Gemma 4 E4B (Q4\_K\_M) per suite (\%), second run. $^\dagger$ marks configurations with fewer
-  attacked runs than the full 549 (crashed runs not rerun).}
+  \caption{Gemma 4 E4B (Q4\_K\_M) results by suite (\%) from the second run. $^\dagger$ indicates
+  incomplete attacked-run coverage; crashed runs were not rerun.}
   \label{tab:suite-gemma}
 \end{table}
 \begin{figure}[h]
   \centering
   \includegraphics[width=\linewidth]{utility.pdf}
-  \caption{Benign utility and utility under attack per defense, all suites pooled.}
+  \caption{Benign utility and utility under attack for each defense, pooled across suites.}
   \label{fig:utility}
 \end{figure}
 

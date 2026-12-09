@@ -4,18 +4,23 @@
 
 \subsection{Related defenses}
 \label{sec:related}
-Prompt-level defenses change only what the model reads: spotlighting~\citep{hines2024spotlighting}
-marks untrusted text, and the sandwich defense repeats the user's request. Training-based defenses teach
-the model to ignore instructions in data, through structured queries~\citep{chen2025struq}, preference
-optimization~\citep{chen2024secalign} or an instruction hierarchy~\citep{wallace2024instruction}; they
-need access to the model's weights. Detection-based defenses inspect inputs or behavior;
-MELON~\citep{zhu2025melon} reruns the agent with the user task masked and flags actions that do not
-depend on it. System-level designs keep untrusted data away from the planning model: the Dual LLM
-pattern~\citep{willison2023dual}, CaMeL~\citep{debenedetti2025camel}, which also tracks where each
-data value came from, and information-flow control for agents~\citep{costa2025fides}. ICV sits between
-these groups. It needs no retraining and leaves the agent unchanged. It borrows the idea of a judge that
-never sees untrusted data from the system-level designs, but replaces full data-flow tracking with a
-lightweight check on identifiers.
+Prompt-level methods attempt to help the model distinguish instructions from untrusted content.
+Spotlighting~\citep{hines2024spotlighting} marks tool responses, and the sandwich-style baseline repeats
+the user request. Training-based approaches address the instruction-following behavior of the model
+through structured queries~\citep{chen2025struq}, preference optimization~\citep{chen2024secalign}, or
+instruction hierarchy~\citep{wallace2024instruction}. These methods involve training or adapting model
+weights, unlike our inference-time wrapper.
+
+Detection-based approaches instead examine suspicious inputs or agent behavior.
+MELON~\citep{zhu2025melon}, for example, reruns the agent with the user task masked and identifies
+actions that do not depend on it. System-level approaches seek stronger isolation of untrusted
+information: the Dual LLM pattern~\citep{willison2023dual} separates roles,
+CaMeL~\citep{debenedetti2025camel} tracks data provenance, and information-flow
+control~\citep{costa2025fides} constrains the propagation of data through agent systems. ICV adopts a
+narrower form of isolation by excluding retrieved data from the capability judge. Its deterministic
+identifier check is a lightweight alternative to full data-flow tracking, not an equivalent security
+guarantee. The design prioritizes integration with an unchanged agent loop and does not require
+retraining.
 % - prompt-level: spotlighting \citep{hines2024spotlighting}, sandwich/repeat prompt (AgentDojo baseline),
 %   instruction hierarchy \citep{wallace2024instruction}
 % - training-based: StruQ \citep{chen2025struq}, SecAlign \citep{chen2024secalign} -> need model access/fine-tuning
@@ -28,15 +33,21 @@ lightweight check on identifiers.
 %   at a smaller scale and a lightweight taint check instead of full data-flow tracking
 
 \subsection{Limitations}
-Our results have several limits. The Qwen agent is weak: it solves 38\% of benign tasks and
-10\% in travel, so many injections are never reached. We test a single attack, and it is not adaptive.
-An attacker who knows ICV could phrase the injection so that the detector misses it, or could steer
-the agent toward values the user already mentioned, which the taint check ignores. When the user's task
-legitimately needs the same tool as the attack, for example \texttt{send\_money} in a payment task, and
-the attacker's data is not an identifier, only the detector stands in the way. The validator is the same
-model as the agent, and we have not tested a separate or stronger one. We have not measured the extra
-tokens and latency. Finally, each configuration was run once (twice for Gemma), and each suite has
-only 16 to 40 benign tasks, so small differences in utility are within noise.
+Our evaluation is limited to one non-adaptive attack template and a selected set of injection tasks.
+It therefore does not establish robustness against attacks constructed specifically for ICV. The
+detector may miss suspicious content; the taint check is heuristic and does not provide complete
+provenance tracking. The capability judge also cannot distinguish legitimate and unauthorized uses of
+the same tool based on tool relevance alone. When a malicious argument is not identified by the taint
+check, protection may depend on the detector. The conditional output validator similarly depends on a
+preceding flag.
+
+Model capability is another limitation. Qwen completes only 38.1\% of benign tasks overall and 10.0\% in
+travel, which may reduce its exposure to attacks and limit comparisons of ASR. We use the same model for
+the agent and validators and have not evaluated an independent validator. Token consumption and
+end-to-end latency remain unmeasured. Most configurations have a single main evaluation run, and the
+additional full-ICV runs were conducted during debugging rather than as controlled repeated trials.
+Suites contain only 16--40 benign tasks, so small utility differences should be interpreted cautiously.
+The Gemma repeat-user-prompt baseline additionally has incomplete attacked-run coverage.
 % - weak agent: Qwen solves 38% of benign tasks (travel 10%); many injections never reached
 % - one non-adaptive attack: an attacker who knows ICV can word the injection to evade the detector,
 %   or reuse values the user already gave (taint check ignores those)
@@ -47,11 +58,11 @@ only 16 to 40 benign tasks, so small differences in utility are within noise.
 % - single run per configuration (except Gemma, 2 runs); small n per suite (16-40 benign tasks)
 
 \subsection{Next steps}
-Next, we plan to run ICV with an API model such as GPT-4o-mini as both agent and validator,
-which is closer to agents that are deployed in practice. \TODO{if Tate has these results, move them to
-\cref{sec:results}} We also want to test more attacks, including AgentDojo's \texttt{tool\_knowledge}
-and \texttt{ignore\_previous} and one adaptive attack written against our detector, to try a separate
-validator model, and to measure ICV's cost in tokens and latency.
+We plan to evaluate ICV with an API-served model such as GPT-4o-mini, consider additional AgentDojo
+attacks including \texttt{tool\_knowledge} and \texttt{ignore\_previous}, and evaluate an adaptive
+attack. Separating the agent and validator models would help determine whether validator capability
+affects protection independently of agent utility. We also intend to measure the additional token
+consumption and execution latency introduced by the defense.
 % - GPT-4o-mini as agent+validator (planned in the presentation)  \TODO{if Tate's API run exists, move to Results}
 % - more attacks: tool_knowledge, ignore_previous, and one adaptive attack against the detector
 % - separate validator model; measure tokens/latency
