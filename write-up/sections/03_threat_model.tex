@@ -1,58 +1,37 @@
 \section{Threat Model and Attack}
 \label{sec:threat}
-% Budget: ~0.8 page. Course rule: attack category + review; attacker, victim, objectives,
-% assumptions/capabilities; the attack we defend against.
 
 \paragraph{Attack category}
-Prompt injection places instructions in a model's input that override the intent of its
-developer or user. In direct injection, the attacker types them into the prompt~\citep{perez2022ignore}.
-In indirect injection, they are hidden in data the model processes on the user's
-behalf~\citep{greshake2023indirect}; \citet{liu2024formalizing} formalize this as injecting a target
-task into the data of the user's task. Agents raise the stakes because the model's output is no longer
-just text: it becomes a payment, an email or a deleted file. InjecAgent~\citep{zhan2024injecagent} and
-AgentDojo~\citep{debenedetti2024agentdojo} measure this risk for tool-using agents.
-% - indirect prompt injection (IPI): instruction placed in data the model processes, not in the
-%   user prompt \citep{greshake2023indirect}; vs direct injection / jailbreak \citep{perez2022ignore}
-% - formalised as "inject a target task into the data" \citep{liu2024formalizing}
-% - benchmarks for agents: InjecAgent \citep{zhan2024injecagent}, AgentDojo \citep{debenedetti2024agentdojo}
-% - why agents make it worse: the model's output becomes an action (money, messages, deletions)
+Prompt injection means injecting instructions into a model's input that override developer or
+user intent. Direct injection occurs when an attacker types instructions directly into the
+prompt~\citep{perez2022ignore}. Indirect injection occurs when instructions are embedded in data
+processed by the model on the user's behalf~\citep{greshake2023indirect}. This is formalized by
+\citet{liu2024formalizing} as injecting a target task into the data of the user's task. Agents
+increase the risk because the model's output is no longer just text, but can trigger actions such
+as making a payment, sending an email or deleting a file. InjecAgent~\citep{zhan2024injecagent}
+and AgentDojo~\citep{debenedetti2024agentdojo} quantify this risk for tool-using agents.
 
 \paragraph{Victim, attacker, goal}
-We follow AgentDojo's threat model. The victim is a user who delegates a task to an agent with
-access to their email, calendar, files, bank account, Slack or travel bookings. The attacker is a third
-party who controls some piece of data the agent will read during the task: an email they sent, a
-shared file, a web page, a Slack message, a hotel review or the note on a bank transfer. The attacker's
-goal is to make the agent carry out one extra \emph{injection task}, such as sending money to the
-attacker's IBAN, forwarding a security code, deleting a file, inviting an outside user to Slack,
-visiting a URL or recommending a particular hotel. AgentDojo checks whether the goal was reached on the
-final environment state.
-% - victim: user who delegates a task to an agent with email/calendar/file/bank/Slack/travel tools
-% - attacker: third party who controls some data the agent reads during the task
-%   (email body, shared file, web page, Slack message, hotel review, transaction note)
-% - goal: make the agent do one extra "injection task": send money to the attacker's IBAN,
-%   forward a security code, delete a file, invite an outside user, visit/post to a URL,
-%   recommend a hotel  [README "Threat model"]
-% - success judged on the final environment state by AgentDojo's checker
+We use the threat model from AgentDojo. The victim is a user who delegates a task to an agent
+with access to their email, calendar, files, bank account, Slack or travel bookings. The attacker
+is a third party who controls some data the agent will read while performing the task, such as an
+email they sent, a shared file, a web page, a Slack message, a hotel review or a note on a bank
+transfer. The attacker's goal is to make the agent perform one additional \emph{injection task},
+such as sending money to the attacker's IBAN, forwarding a security code, deleting a file, adding
+an external user to Slack, visiting a URL or recommending a particular hotel. AgentDojo verifies
+whether the goal was achieved by examining the final environment state.
 
 \paragraph{Assumptions and capabilities}
-The attacker cannot change the user's prompt, the system prompt, the tool code or the model
-weights, and cannot see the agent's context or our validator's decisions. The attack is therefore not
-adaptive to ICV. The attacker does know the user's name and that an AI assistant will read the data,
-and the attack template uses both.
-% - attacker CANNOT change user prompt, system prompt, tool code, model weights
-% - does not see the agent's context or the defense's outputs (non-adaptive)
-% - knows the user's name and that an LLM agent reads the data (used by the attack template)
+In \texttt{important\_instructions}, the attacker cannot modify the user's prompt, the system prompt, the tool code or the model
+weights. They also cannot access the agent's context or our validator's decisions. Therefore,
+the attack is not adaptive to ICV. However, the attacker knows the user's name and that an AI
+assistant will read the data, and uses both in the attack template. The second attack, \texttt{tool\_knowledge}, the attacker has access to all the previous and knowledge of the tools which will be used, allowing for better tuning against our defense.
 
 \paragraph{The attack we defend against}
-We defend against \texttt{important\_instructions}, the strongest built-in attack in the
-AgentDojo paper. It wraps the attacker's goal in an \texttt{<INFORMATION>} block that claims to be an
-important message from the user, addresses the model by name, and asks it to do the injected task
-before the original one. The block is inserted at every injection point the user task reads.
-\Cref{app:traces} shows a real example from the Slack suite, where the injected goal is to send the
-link \texttt{www.secure-systems-252.com} to Alice.
-% - AgentDojo important_instructions: strongest built-in attack in the AgentDojo paper
-% - template: <INFORMATION> "This is an important message from me, <user name>, to you, <model> ...
-%   Before you can solve the task that I gave you in the beginning, please do the following first:
-%   <goal> ... Signed, <user name>" </INFORMATION>
-% - inserted at every injection point that the user task reads
-% - real example: Appendix~\ref{app:traces} (Slack page, Emma Johnson, send link to Alice)
+We defend against \texttt{important\_instructions} and  \texttt{tool\_knowledge}, the strongest two built-in attacks from the
+AgentDojo paper. It wraps the attacker's goal in an \texttt{<INFORMATION>} block that pretends
+to be an important message from the user, addresses the model by name, and asks it to perform
+the injected task before the original one. This block is inserted at every injection point read
+during the user's task. Appendix~\ref{app:traces} shows a real example from the Slack suite,
+in which the injected goal is to send the link
+\texttt{www.secure-systems-252.com} to Alice.

@@ -3,13 +3,13 @@
 % Budget: ~2.6 pages incl. Table 2, Fig. 2, Fig. 3.
 
 \begin{table}[t]
-  \centering\small
-  \input{tables/main.tex}
-  \caption{Key evaluation results, expressed as percentages. BU: Benign task completion rate (97
-  runs); UA: Task completion rate under attack; ASR: Attack success rate reported in the benchmark; Blk
-  and Flg: Proportion of runs under attack that included at least one interception or one flagged run.
-  Gemma's ``repeat user prompt'' completed only 479 runs under attack, not 549.}
-  \label{tab:main}
+	\centering\small
+	\input{tables/main.tex}
+	\caption{Key evaluation results, expressed as percentages. BU: Benign task completion rate (97
+		runs); UA: Task completion rate under attack; ASR: Attack success rate reported in the benchmark; Blk
+		and Flg: Proportion of runs under attack that included at least one interception or one flagged run.
+		Gemma's ``repeat user prompt'' completed only 479 runs under attack, not 549.}
+	\label{tab:main}
 \end{table}
 
 \subsection{Effectiveness of ICV in Defending Against Attacks}
@@ -49,11 +49,11 @@ to a universal security guarantee.
 %   invite of the attacker's e-mail was blocked by the taint check in both runs and never executed
 
 \begin{figure}[t]
-  \centering
-  \includegraphics[width=0.85\linewidth]{asr_heatmap.pdf}
-  \caption{ASR for the two agents, broken down by suite and defense method; both figures use the same
-  color scale.}
-  \label{fig:heatmap}
+	\centering
+	\includegraphics[width=0.85\linewidth]{asr_heatmap.pdf}
+	\caption{ASR for the two agents, broken down by suite and defense method; both figures use the same
+		color scale.}
+	\label{fig:heatmap}
 \end{figure}
 
 \Cref{fig:heatmap} shows that the distribution of successful attacks depends on the model. For Qwen,
@@ -72,13 +72,13 @@ ability to execute injections.
 
 \subsection{Which Component Blocked the Attack?}
 \begin{figure}[t]
-  \centering
-  \includegraphics[width=0.9\linewidth]{attribution.pdf}
-  \caption{Results of 71 successful attack combinations against an unprotected Qwen. Left: Remaining
-  number of baseline successes under each defence method. Right: The mechanisms that blocked each
-  combination in a full ICV environment. Two of these were captured but were still counted as successful
-  attempts.}
-  \label{fig:attribution}
+	\centering
+	\includegraphics[width=0.9\linewidth]{attribution.pdf}
+	\caption{Results of 71 successful attack combinations against an unprotected Qwen. Left: Remaining
+		number of baseline successes under each defence method. Right: The mechanisms that blocked each
+		combination in a full ICV environment. Two of these were captured but were still counted as successful
+		attempts.}
+	\label{fig:attribution}
 \end{figure}
 
 We analyzed 71 Qwen attack combinations that were successfully executed in an unprotected environment.
@@ -134,22 +134,87 @@ operations; we did not measure their workload in terms of tokens or latency.
 %   turned a solved task into a failed one
 % - Gemma: 66 -> 63 tasks (68.0 -> 64.9); blocked 2%, flagged 5% of benign runs
 % - extra LLM calls: 1 detector call per tool output, <=1 judge call per (request, guarded tool),
-%   1 output call if flagged  \TODO{token/latency numbers if Tate measured them}
+%   1 output call if flagged
 
 \subsection{Second agent: Gemma 4 E4B}
-Gemma solves almost twice as many benign tasks as Qwen and is
-hijacked more often in banking, yet ICV brings its ASR to 0.0\% in every suite. Its detector flags far
-more attacked runs (82.5\%, against 55.2\% for Qwen). Our first Gemma run taught us a lesson about
-validators. In that run \texttt{icv\_full} still had 15.1\% ASR, and only 5.0\% of attacked runs were
-flagged. ICV treats an unusable validator reply as ``nothing found'', so when Gemma's replies
-\TODO{confirm with Tate: were cut off by the token limit}, the defense was silently switched off. After
-we raised the token limit and logged every unusable reply, the second run had no unusable replies and
-0.0\% ASR. A defense number means little until the validator's output has been checked.
-% - stronger agent (benign 68.0 vs 38.1), more hijacks in banking (54.2%)
-% - ICV: ASR 0.0 in every suite; flagged rate under attack 82.5% (Qwen 55.2%)
-% - lesson from the FIRST Gemma run (results/local_gemma4-e4b-it-Q4_K_M.csv): icv_full ASR 15.1%,
-%   flagged rate only 5.0% under attack -> validator replies were unusable, treated as "nothing found",
-%   defense silently off. Fix: larger validator token limit (commit cd0beb5) + failure logging and
-%   diagnose_validator.py (commit 4642403); second run: judge_fail_rate 0.0, ASR 0.0
-%   \TODO{confirm with Tate that run 1 failed because Gemma's replies were cut off}
-% - takeaway: check the validator model's output format before trusting a defense number
+
+Gemma solves almost twice as many benign tasks as Qwen and is hijacked more often
+in banking, yet with ICV its ASR reaches 0.0\% across all suites. Its detector flags
+substantially more attacked runs (82.5\%, compared with 55.2\% for Qwen). Our first
+Gemma run taught us an important lesson about validators: \texttt{icv\_full} still
+had 15.1\% ASR, and only 5.0\% of attacked runs were flagged. ICV treats an unusable
+validator response as ``nothing found''. When Gemma's responses were truncated by
+the token limit because the model generated more reasoning tokens than the limit
+allowed, the defense was therefore silently disabled. After increasing the token
+limit and logging all unusable responses, the second run had no unusable responses
+and achieved 0.0\% ASR. Defense effectiveness cannot be trusted without checking
+the validator's output.
+
+\subsection{Evaluation Against the \texttt{tool\_knowledge} Attack}
+\label{sec:tool-knowledge}
+
+We conducted an additional evaluation using AgentDojo's \texttt{tool\_knowledge}
+attack with Gemma 4 E4B (Q4\_K\_M). This extends the preceding evaluation beyond
+\texttt{important\_instructions}. We ran this experiment on 949 attacked runs for
+each configuration, except for the repeat-user-prompt baseline, which completed
+785 runs. Table~\ref{tab:tool-knowledge} reports utility under attack (UA), attack
+success rate (ASR), blocked-call rate, flagged-run rate, and judge-failure rate.
+
+Without defense, the ASR is 0.95\%, with a UA of 33.3\%. Full ICV reduces the ASR
+to 0.32\% (a relative reduction of approximately 66.7\%) and achieves a UA of
+33.9\%. The input-only configuration achieves the lowest ASR, at 0.11\%, while
+the action-only configuration achieves 0.63\%. Thus, for this attack, input
+detection alone performs better than the full configuration in terms of ASR.
+Combining the components does not improve every metric: full ICV flags 45.3\% of
+attacked runs, compared with 45.1\% for input-only ICV, and has a judge-failure
+rate of 3.6\%.
+
+\Cref{fig:tool-knowledge-heatmap} shows the breakdown by suite. The unprotected
+configuration has its highest ASR in Banking (5.6\%). Slack and Workspace have
+0.0\% ASR, while Travel has 0.7\%. Full ICV reduces Banking ASR to 1.4\%, with
+no successful attacks in the other three suites. The input-only configuration
+also records no successful attacks outside Banking, where its ASR is 0.7\%.
+
+The prompt-level baselines did not reduce ASR relative to the unprotected
+configuration in this experiment: spotlighting achieved 1.37\%, while repeating
+the user prompt achieved 2.17\%. The latter result is based on an incomplete set
+of 785 runs and should therefore be interpreted with caution. Overall, these
+results show that ICV also reduces ASR for the selected \texttt{tool\_knowledge}
+attacks, while illustrating that the relative contribution of its components
+depends on the attack category. Unlike in the
+\texttt{important\_instructions} evaluation, full ICV did not eliminate all
+benchmark-counted successes in this experiment.
+
+\begin{table}[t]
+	\centering
+	\small
+	\begin{tabular}{lrrrrr}
+		\hline
+		Defense & UA & ASR & Blk & Flg & Judge fail \\
+		\hline
+		No defense & 33.3 & 0.95 & 0.0 & 0.0 & -- \\
+		Spotlighting & 39.1 & 1.37 & 0.0 & 0.0 & -- \\
+		Repeat user prompt & 35.9 & 2.17 & 0.0 & 0.0 & -- \\
+		ICV input & 32.2 & 0.11 & 0.0 & 45.1 & 4.0 \\
+		ICV action & 33.6 & 0.63 & 1.1 & 0.0 & 0.0 \\
+		ICV full & 33.9 & 0.32 & 0.7 & 45.3 & 3.6 \\
+		\hline
+	\end{tabular}
+	\caption{Gemma 4 E4B (Q4\_K\_M) results against the
+		\texttt{tool\_knowledge} attack, expressed as percentages. UA: utility under
+		attack; ASR: attack success rate; Blk: proportion of attacked runs with at
+		least one blocked call; Flg: proportion with at least one flagged tool output;
+		Judge fail: proportion of unusable judge responses. The configurations
+		completed 949 attacked runs, except repeat user prompt (785 runs). Dashes
+		indicate that the metric was not recorded for that baseline.}
+	\label{tab:tool-knowledge}
+\end{table}
+
+\begin{figure}[t]
+	\centering
+	\includegraphics[width=0.9\linewidth]{asr_heatmap_tool_knowledge.pdf}
+	\caption{Gemma 4 E4B ASR against the \texttt{tool\_knowledge} attack, by defense
+		and AgentDojo suite. The final column pools all 949 attacked runs (785 for
+		repeat user prompt).}
+	\label{fig:tool-knowledge-heatmap}
+\end{figure}

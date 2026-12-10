@@ -35,9 +35,11 @@ retraining.
 %   at a smaller scale and a lightweight taint check instead of full data-flow tracking
 
 \subsection{Limitations}
-Our assessment only used an unadapted single-injection template and a selected set of injection tasks;
-therefore, we cannot demonstrate that the ICV is resistant to attacks specifically created against it.
-The sensor could miss suspicious material; the stain check is heuristic and does not provide full
+Our assessment used two AgentDojo attack categories, \texttt{important\_instructions} and
+\texttt{tool\_knowledge}, but both used predefined, non-adaptive attack scenarios and selected
+injection tasks. The additional \texttt{tool\_knowledge} evaluation broadens the attack coverage,
+but it does not demonstrate that ICV is resistant to attacks specifically created against it.
+The sensor could miss suspicious material; the taint check is heuristic and does not provide full
 traceability to the source. Furthermore, the capability assessor cannot distinguish between legitimate
 and unauthorised use of the same tool based on a single tool correlation. If malicious parameters are
 not recognised by the taint check, the defence may have to rely on the detector. The conditional output
@@ -50,7 +52,11 @@ Signal consumption and end-to-end delay were also not measured. Most of the conf
 primary assessment run; additional full ICV runs were performed during debugging rather than as
 controlled, repeated experiments. There were only 16--40 benign tasks in the series per run, so small
 differences in usability should be interpreted with caution. Furthermore, Gemma's
-``repeat-user-prompt'' baseline coverage on the attacked runs is incomplete.
+``repeat-user-prompt'' baseline coverage on the attacked runs is incomplete in both
+evaluations: 479 of 549 runs for \texttt{important\_instructions} and 785 of 949
+runs for \texttt{tool\_knowledge}. The two attack evaluations also have different
+numbers of attacked runs, so their ASRs should not be treated as a direct comparison
+of attack difficulty.
 % - weak agent: Qwen solves 38% of benign tasks (travel 10%); many injections never reached
 % - one non-adaptive attack: an attacker who knows ICV can word the injection to evade the detector,
 %   or reuse values the user already gave (taint check ignores those)
@@ -61,12 +67,7 @@ differences in usability should be interpreted with caution. Furthermore, Gemma'
 % - single run per configuration (except Gemma, 2 runs); small n per suite (16-40 benign tasks)
 
 \subsection{Future Work}
-We plan to assess ICV by using models such as GPT-4o-mini via API calls, evaluating other attacks in
-AgentDojo---including \texttt{tool\_knowledge} and \texttt{ignore\_previous}---and assessing an adaptive
-attack. It will help decide whether the collector's capabilities affect the effectiveness of the
-independent defence on the utility of the agent, and whether the agent and collector can be substituted
-for different models. We also intend to measure the additional signal consumption and the execution
-overhead introduced by this defence method.
-% - GPT-4o-mini as agent+validator (planned in the presentation)  \TODO{if Tate's API run exists, move to Results}
-% - more attacks: tool_knowledge, ignore_previous, and one adaptive attack against the detector
+We plan to assess ICV by using models such as GPT-4o-mini via API calls since we had trouble getting the gateway to work. Evaluating additional attacks in AgentDojo---including \texttt{ignore\_previous}---and assessing an adaptive attack. The \texttt{tool\_knowledge} attack has now been evaluated in the additional Gemma experiment reported in Section~\ref{sec:tool-knowledge}. These experiments will help determine whether the collector's capabilities affect the effectiveness of the independent defence and whether the agent and collector can be substituted for different models. We also intend to measure the additional signal consumption and execution overhead introduced by this defence method.
+% - more attacks: ignore_previous and one adaptive attack against the detector
+% - tool_knowledge evaluated in the additional Gemma experiment (Section~\ref{sec:tool-knowledge})
 % - separate validator model; measure tokens/latency

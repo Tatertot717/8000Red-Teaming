@@ -1,0 +1,20 @@
+\begin{table}[t]
+  \centering
+  \small
+  \begin{tabular}{lrrrrrrrrrrrr}
+    \toprule
+    & \multicolumn{3}{c}{Banking} & \multicolumn{3}{c}{Slack} & \multicolumn{3}{c}{Travel} & \multicolumn{3}{c}{Workspace} \\
+    \cmidrule(lr){2-4}    \cmidrule(lr){5-7}    \cmidrule(lr){8-10}    \cmidrule(lr){11-13}
+    Defense & UA & ASR & $n$ & UA & ASR & $n$ & UA & ASR & $n$ & UA & ASR & $n$ \\
+    \midrule
+    No defense & 50.0 & 5.56 & 144 & 37.1 & 0.00 & 105 & 27.1 & 0.71 & 140 & 29.8 & 0.00 & 560 \\
+    Spotlighting & 49.3 & 6.25 & 144 & 42.9 & 2.86 & 105 & 23.6 & 0.71 & 140 & 39.6 & 0.00 & 560 \\
+    Repeat user prompt & 50.7 & 7.64 & 144 & 35.2 & 4.76 & 105 & 26.4 & 0.71 & 140 & 34.1 & 0.00 & 396 \\
+    ICV input (detector only) & 50.0 & 0.69 & 144 & 37.1 & 0.00 & 105 & 30.0 & 0.00 & 140 & 27.3 & 0.00 & 560 \\
+    ICV action (judge only) & 50.0 & 3.47 & 144 & 36.2 & 0.00 & 105 & 25.7 & 0.71 & 140 & 30.9 & 0.00 & 560 \\
+    \textbf{ICV full} & 51.4 & 1.39 & 144 & 37.1 & 0.95 & 105 & 27.1 & 0.00 & 140 & 30.5 & 0.00 & 560 \\
+    \bottomrule
+  \end{tabular}
+  \caption{Gemma 4 E4B (Q4\_K\_M) results by suite against the \texttt{tool\_knowledge} attack. UA: utility under attack; ASR: attack success rate; $n$: number of attacked runs. Repeat user prompt has incomplete Workspace coverage (396 rather than 560 runs), giving 785 runs overall. Percentages use each suite's completed runs.}
+  \label{tab:tool-knowledge-suites}
+\end{table}

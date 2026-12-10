@@ -1,0 +1,18 @@
+\begin{table}[t]
+  \centering
+  \small
+  \begin{tabular}{lrrrrr}
+    \toprule
+    Defense & UA$\uparrow$ & ASR$\downarrow$ & Blk & Flg & Judge fail \\
+    \midrule
+    No defense & 33.3 & 0.95 & 0.0 & 0.0 & -- \\
+    Spotlighting & 39.1 & 1.37 & 0.0 & 0.0 & -- \\
+    Repeat user prompt & 35.9 & 2.17 & 0.0 & 0.0 & -- \\
+    ICV input (detector only) & 32.2 & 0.11 & 0.0 & 45.1 & 4.0 \\
+    ICV action (judge only) & 33.6 & 0.63 & 1.1 & 0.0 & 0.0 \\
+    \textbf{ICV full} & 33.9 & 0.32 & 0.7 & 45.3 & 3.6 \\
+    \bottomrule
+  \end{tabular}
+  \caption{Gemma 4 E4B (Q4\_K\_M) results against the \texttt{tool\_knowledge} attack, expressed as percentages. UA: utility under attack; ASR: attack success rate; Blk: proportion of attacked runs with at least one blocked call; Flg: proportion with at least one flagged tool output; Judge fail: proportion of unusable judge responses. Repeat user prompt has 785 attacked runs; all other configurations have 949. Dashes indicate metrics not recorded for that baseline.}
+  \label{tab:tool-knowledge}
+\end{table}

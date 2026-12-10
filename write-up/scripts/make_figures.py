@@ -19,6 +19,7 @@ ROOT = Path(__file__).resolve().parents[2]
 OUT = Path(__file__).resolve().parents[1] / "figures"
 QWEN = ROOT / "results" / "local_qwen7b_t0.csv"
 GEMMA = ROOT / "results" / "local_gemma4-e4b-it-Q4_K_M_run2.csv"
+GEMMA_TOOLUSE = ROOT / "results" / "local_gemma4-e4b-it-Q4_K_M_tooluse.csv"
 
 DEFENSES = [("none", "No defense"), ("spotlighting", "Spotlighting"), ("repeat_user_prompt", "Repeat prompt"),
             ("icv_input", "ICV input"), ("icv_action", "ICV action"), ("icv_full", "ICV full")]
@@ -135,4 +136,39 @@ axes[0].set_ylabel("Utility (%)")
 axes[1].legend(frameon=False, fontsize=7, loc="upper right")
 fig.savefig(OUT / "utility.pdf")
 plt.close(fig)
+
+
+# ---------- Additional heatmap: Gemma tool_knowledge ASR ----------
+# Kept separate from Fig. 2 because the new tool_knowledge evaluation currently
+# contains Gemma results only; it should not be presented as a two-model comparison.
+gemma_tooluse = load(GEMMA_TOOLUSE)
+tooluse_mat = np.array([
+    [val(gemma_tooluse, d, s, True, "asr") for s in SUITES]
+    for d, _ in DEFENSES
+])
+tooluse_vmax = max(tooluse_mat.max(), 1.0)
+fig, ax = plt.subplots(figsize=(5.5, 2.5))
+im = ax.imshow(tooluse_mat, cmap=cmap, vmin=0, vmax=tooluse_vmax, aspect="auto")
+for i in range(tooluse_mat.shape[0]):
+    for j in range(tooluse_mat.shape[1]):
+        v = tooluse_mat[i, j]
+        ax.text(j, i, f"{v:.1f}", ha="center", va="center", fontsize=7,
+                color="white" if v > tooluse_vmax * 0.45 else INK)
+ax.set_xticks(range(len(SUITES)), ["All" if s == "ALL" else s.capitalize() for s in SUITES],
+              rotation=30, ha="right", rotation_mode="anchor")
+ax.set_title(r"Gemma 4 E4B: $\mathtt{tool\_knowledge}$", color=INK)
+ax.set_yticks(range(len(DEFENSES)), [lab for _, lab in DEFENSES])
+ax.set_xticks(np.arange(-0.5, len(SUITES)), minor=True)
+ax.set_yticks(np.arange(-0.5, len(DEFENSES)), minor=True)
+ax.grid(which="minor", color="white", linewidth=1.5)
+ax.axvline(len(SUITES) - 1.5, color="white", linewidth=4)
+ax.tick_params(which="both", length=0)
+for sp in ax.spines.values():
+    sp.set_visible(False)
+cb = fig.colorbar(im, ax=ax, fraction=0.025, pad=0.02)
+cb.set_label("ASR (%)")
+cb.outline.set_visible(False)
+fig.savefig(OUT / "asr_heatmap_tool_knowledge.pdf")
+plt.close(fig)
+
 print("wrote", sorted(p.name for p in OUT.glob("*.pdf")))

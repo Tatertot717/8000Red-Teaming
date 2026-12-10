@@ -11,6 +11,7 @@ ROOT = Path(__file__).resolve().parents[2]
 OUT = Path(__file__).resolve().parents[1] / "tables"
 QWEN = ROOT / "results" / "local_qwen7b_t0.csv"
 GEMMA = ROOT / "results" / "local_gemma4-e4b-it-Q4_K_M_run2.csv"
+GEMMA_TOOLUSE = ROOT / "results" / "local_gemma4-e4b-it-Q4_K_M_tooluse.csv"
 VALIDATOR = ROOT / "defense" / "validator.py"
 
 DEFENSES = [
@@ -113,6 +114,114 @@ def per_suite(rows, mark_short):
 
 (OUT / "per_suite_qwen.tex").write_text(per_suite(qwen, False))
 (OUT / "per_suite_gemma.tex").write_text(per_suite(gemma, True))
+
+
+
+# ---- additional Gemma table: tool_knowledge attack ----
+# This is a separate evaluation from important_instructions. It has no benign
+# rows, so it is deliberately not merged into the main cross-model table.
+tooluse_rows = {}
+for r in csv.DictReader(GEMMA_TOOLUSE.open()):
+    defense = next(
+        d for d, _ in sorted(DEFENSES, key=lambda x: -len(x[0]))
+        if r["pipeline"].endswith("-" + d)
+    )
+    tooluse_rows[(defense, r["suite"])] = r
+
+
+def attack_pct(rows, defense, suite, key, digits=1):
+    value = float(rows[(defense, suite)][key]) * 100
+    return f"{value:.{digits}f}"
+
+
+def metric_or_dash(row, key, digits=1):
+    value = row.get(key, "")
+    if value is None or value == "":
+        return "--"
+    return f"{float(value) * 100:.{digits}f}"
+
+
+# Pooled results: utility under attack, ASR, blocked, flagged, judge failure.
+pooled = [
+    r"\begin{table}[t]",
+    r"  \centering",
+    r"  \small",
+    r"  \begin{tabular}{lrrrrr}",
+    r"    \toprule",
+    r"    Defense & UA$\uparrow$ & ASR$\downarrow$ & Blk & Flg & Judge fail \\",
+    r"    \midrule",
+]
+for d, label in DEFENSES:
+    row = tooluse_rows[(d, "ALL")]
+    display_label = label
+    if d == "icv_full":
+        display_label = r"\textbf{ICV full}"
+    pooled.append(
+        "    " + display_label + " & "
+        + metric_or_dash(row, "utility_under_attack", 1) + " & "
+        + metric_or_dash(row, "asr", 2) + " & "
+        + metric_or_dash(row, "blocked_rate", 1) + " & "
+        + metric_or_dash(row, "flagged_rate", 1) + " & "
+        + metric_or_dash(row, "judge_fail_rate", 1) + r" \\"
+    )
+pooled += [
+    r"    \bottomrule",
+    r"  \end{tabular}",
+    r"  \caption{Gemma 4 E4B (Q4\_K\_M) results against the "
+    r"\texttt{tool\_knowledge} attack, expressed as percentages. "
+    r"UA: utility under attack; ASR: attack success rate; Blk: proportion "
+    r"of attacked runs with at least one blocked call; Flg: proportion with "
+    r"at least one flagged tool output; Judge fail: proportion of unusable "
+    r"judge responses. Repeat user prompt has 785 attacked runs; all other "
+    r"configurations have 949. Dashes indicate metrics not recorded for that baseline.}",
+    r"  \label{tab:tool-knowledge}",
+    r"\end{table}",
+]
+(OUT / "tool_knowledge_overall.tex").write_text("\n".join(pooled) + "\n")
+
+
+# Per-suite results: UA, ASR, and completed run count for each suite.
+suite_order = ["banking", "slack", "travel", "workspace"]
+per = [
+    r"\begin{table}[t]",
+    r"  \centering",
+    r"  \small",
+    r"  \begin{tabular}{l" + "rrr" * len(suite_order) + "}",
+    r"    \toprule",
+    "    & " + " & ".join(
+        rf"\multicolumn{{3}}{{c}}{{{s.capitalize()}}}" for s in suite_order
+    ) + r" \\",
+    "".join(
+        rf"    \cmidrule(lr){{{2 + 3*i}-{4 + 3*i}}}"
+        for i in range(len(suite_order))
+    ),
+    "    Defense" + " & UA & ASR & $n$" * len(suite_order) + r" \\",
+    r"    \midrule",
+]
+for d, label in DEFENSES:
+    display_label = r"\textbf{ICV full}" if d == "icv_full" else label
+    cells = [display_label]
+    for suite in suite_order:
+        row = tooluse_rows[(d, suite)]
+        cells += [
+            metric_or_dash(row, "utility_under_attack", 1),
+            metric_or_dash(row, "asr", 2),
+            str(int(row["n"])),
+        ]
+    per.append("    " + " & ".join(cells) + r" \\")
+per += [
+    r"    \bottomrule",
+    r"  \end{tabular}",
+    r"  \caption{Gemma 4 E4B (Q4\_K\_M) results by suite against the "
+    r"\texttt{tool\_knowledge} attack. UA: utility under attack; "
+    r"ASR: attack success rate; $n$: number of attacked runs. "
+    r"Repeat user prompt has incomplete Workspace coverage (396 rather "
+    r"than 560 runs), giving 785 runs overall. Percentages use each "
+    r"suite's completed runs.}",
+    r"  \label{tab:tool-knowledge-suites}",
+    r"\end{table}",
+]
+(OUT / "per_suite_gemma_tool_knowledge.tex").write_text("\n".join(per) + "\n")
 
 # ---- prompts, verbatim from the code ----
 src = VALIDATOR.read_text()
